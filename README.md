@@ -2,12 +2,19 @@
 
 Website profil **PT Cipta Maju Persada** menampilkan layanan Mechanical, Electrical & Automation, portofolio proyek, serta informasi kontak. Admin Panel mengelola proyek, foto, pengaturan website, dan pesan masuk.
 
+- [Pembaruan 30 November 2026](#pembaruan-30-november-2026)
 - [Struktur proyek](#struktur-proyek)
 - [Menjalankan proyek secara lokal](#menjalankan-proyek-secara-lokal)
 - [Admin Panel dan penyimpanan data](#admin-panel-dan-penyimpanan-data)
 - [Endpoint untuk pengecekan](#endpoint-untuk-pengecekan)
 - [Deploy ke VPS](#deploy-ke-vps)
 - [Troubleshooting](#troubleshooting)
+
+## Pembaruan 30 November 2026
+
+- **Halaman publik** memperbarui tampilan Hero dan About Us, menampilkan Vision & Mission dengan latar foto konveyor dan empat misi, serta menyajikan Turn-Key Solutions sebagai **Interactive Process**. Enam tahap layanan bisa dipilih lewat tab atau tombol panah. Bagian **Our Work** menyediakan filter kategori, paginasi, dan galeri proyek.
+- **Admin Panel** memverifikasi sesi secara berkala dan menampilkan alasan saat pengguna perlu masuk kembali. Kotak Masuk kini punya tab **Riwayat** untuk melihat pesan yang diarsipkan.
+- **Konfigurasi** perlu menetapkan `VITE_API_URL` secara eksplisit. Isi juga variabel `DB_*` di `backend/.env` sesuai koneksi PostgreSQL yang digunakan.
 
 ## Struktur proyek
 
@@ -20,7 +27,8 @@ frontend/
 │   ├── App.jsx                  # Route publik / dan admin /admin serta /login
 │   ├── main.jsx
 │   ├── components/cmp/          # Halaman publik aktif, styling, dan konten bawaan
-│   ├── components/admin/        # Login, formulir proyek, crop foto, dan pengaturan
+│   ├── components/admin/        # Login, proyek, crop foto, pengaturan, dan inbox
+│   ├── hooks/useAdminSession.js # Verifikasi, aktivitas, dan logout sesi admin
 │   ├── pages/Admin.jsx
 │   └── utils/                   # URL API dan pengaturan situs
 ├── .env.example
@@ -37,8 +45,6 @@ backend/
 ├── .env.example
 └── seed.js                     # Skrip pengisian data demo yang mereset tabel proyek
 ```
-
-Halaman publik memakai navigasi beranda dengan URL `/`, Hero dengan satu foto utama, kartu Mission navy berpanel ikon silver, dan portofolio dengan filter kategori serta galeri. Tombol **Open in Google Maps** ada di bagian kontak kantor.
 
 ## Menjalankan proyek secara lokal
 
@@ -57,14 +63,14 @@ cp -n frontend/.env.example frontend/.env.local
 
 Isi `backend/.env` berdasarkan [template backend](backend/.env.example). Gunakan `PORT=3001` agar sesuai dengan proxy Vite. Isi `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sesuai PostgreSQL yang dipakai. Untuk login awal, isi `ADMIN_USER` dan `ADMIN_PASSWORD`. Buat nilai `AUTH_SECRET` dengan `openssl rand -hex 32`. Simpan kredensial asli di file `.env` yang diabaikan Git.
 
-Setelan lokal di `frontend/.env.local`:
+Setel `frontend/.env.local` dengan nilai berikut meskipun baris `VITE_API_URL` pada template masih berupa komentar.
 
 ```dotenv
 VITE_API_URL=/api
 VITE_CMP_API_ENABLED=false
 ```
 
-Dengan `VITE_API_URL=/api`, Vite meneruskan request `/api` dan `/uploads` ke Express di `localhost:3001`. Jika memakai port Express lain, sesuaikan target di `frontend/vite.config.js`. Restart Vite setelah mengganti environment lokal.
+Isi `VITE_API_URL` tanpa garis miring di akhir. Dengan nilai `/api`, Vite meneruskan request `/api` dan `/uploads` ke Express di `localhost:3001`. Jika memakai port Express lain, sesuaikan target di `frontend/vite.config.js`. Restart Vite setelah mengganti environment lokal.
 
 ### 2. Siapkan PostgreSQL
 
@@ -99,26 +105,34 @@ npm run dev:backend
 npm run dev:frontend
 ```
 
-Website publik tersedia di `http://localhost:5173/` dan Admin Panel di `http://localhost:5173/admin`. API lokal berjalan di `http://localhost:3001/api`. Untuk membuat build produksi, jalankan `npm run build` dari folder utama. Hasilnya ada di `frontend/dist/`.
+Website publik tersedia di `http://localhost:5173/` dan Admin Panel di `http://localhost:5173/admin` atau `http://localhost:5173/login`. API lokal berjalan di `http://localhost:3001/api`. Untuk membuat build produksi, jalankan `npm run build` dari folder utama. Hasilnya ada di `frontend/dist/`.
 
 ## Admin Panel dan penyimpanan data
 
 - **Portfolio Projects** membaca dan menyimpan proyek di tabel PostgreSQL `projects`. Tambah atau edit proyek, lalu pilih foto untuk membuka editor dengan pratinjau kartu dan galeri. Klik ikon crop pada foto untuk menyesuaikan ulang. Kolom `images` menyimpan daftar jalur foto. File foto unggahan ada di `backend/uploads/` dan disajikan Express melalui `/uploads/`.
 - **Pengaturan Web → Konten & kontak** mengatur judul dan deskripsi beranda, informasi About Us, serta alamat, telepon, email, dan **Link Google Maps**. Link HTTPS itu dipakai tombol **Open in Google Maps** di halaman publik.
-- **Pengaturan Web → Foto halaman** memakai slot **Foto utama** untuk Hero, **Foto tim CMP** untuk About Us, dan **Foto Our Vision**. Slot kanan atas dan kanan bawah masih tersedia untuk konfigurasi galeri Hero lama. **Ganti foto** membuka editor foto baru. **Crop / Zoom** membuka foto yang sedang dipakai. Terapkan hasil crop, lalu klik **Simpan Pengaturan**.
-- **Pesan Masuk** membaca pesan tersimpan di `backend/data/messages.json`. **Akun** mengubah kredensial admin yang disimpan backend di `backend/.env`.
+- **Pengaturan Web → Foto halaman** memakai slot **Foto utama** untuk Hero, **Foto tim CMP** untuk About Us, dan **Foto latar Vision & Mission** untuk latar bagian tersebut. Foto latar bawaannya ada di `frontend/public/cmp/vision-conveyor.webp`. Slot kanan atas dan kanan bawah masih tersedia untuk konfigurasi galeri Hero lama. **Ganti foto** membuka editor foto baru. **Crop / Zoom** membuka foto yang sedang dipakai. Terapkan hasil crop, lalu klik **Simpan Pengaturan**.
+- **Pesan Masuk** menampilkan pesan berstatus **Baru** atau **Sudah Dihubungi**. Penghitung di Admin Panel menunjukkan jumlah pesan **Baru** yang masih ada di Kotak Masuk. Klik **Hapus** dan konfirmasi untuk memindahkan pesan ke **Riwayat**. Pesan aktif dan arsip tersimpan di `backend/data/messages.json`.
+- **Akun** mengubah kredensial admin yang disimpan backend di `backend/.env`.
 - Pengaturan tampilan disimpan di `backend/data/appearance.json`. Pengaturan lama ada di `backend/data/settings.json`. Simpan cadangan database, folder data, dan unggahan saat pindah server.
 
-### Sumber portofolio publik
+### Sesi admin
 
-Secara default, website publik memakai proyek bawaan CMP dari `frontend/src/components/cmp/content.json`. Admin Panel tetap mengelola proyek melalui API. Set `VITE_CMP_API_ENABLED=true` setelah memverifikasi data proyek dan kontak pada API tersebut memang milik CMP. Pengaturan ini membuat portofolio publik membaca proyek dari PostgreSQL, mengaktifkan pembacaan kontak lama dari API, dan mengaktifkan pengiriman formulir kontak. Pengaturan tampilan dan link Maps dapat dimuat terpisah dari flag tersebut.
+Admin Panel memeriksa token saat dibuka dan setiap 30 detik selama sesi berjalan. Admin perlu masuk kembali jika sesi yang sedang berjalan tidak aktif selama 1 jam, panel dibuka kembali setelah ditinggalkan selama 20 menit atau lebih, koneksi ke API terputus, atau token tidak lagi valid.
+
+### Sumber portofolio publik dan formulir kontak
+
+Secara default, website publik memakai proyek bawaan CMP dari `frontend/src/components/cmp/content.json`. Admin Panel tetap mengelola proyek melalui API. Set `VITE_CMP_API_ENABLED=true` setelah memverifikasi data proyek dan kontak pada API tersebut memang milik CMP. Pengaturan ini membuat portofolio publik membaca proyek dari PostgreSQL, mengaktifkan pembacaan kontak lama dari API, dan mengaktifkan pengiriman formulir kontak ke Kotak Masuk. Jika API proyek gagal dimuat, portofolio publik memakai proyek bawaan. Pengaturan tampilan dan link Maps dimuat terpisah dari flag tersebut.
 
 ## Endpoint untuk pengecekan
 
 - `GET /api/health` mengecek apakah Express merespons.
 - `GET /api/projects` membaca tabel `projects`. Respons `[]` berarti koneksi dan query berhasil, dengan tabel yang belum berisi proyek.
 - `GET /api/settings/appearance` membaca pengaturan tampilan yang dipakai website publik.
-- `POST /api/auth/login` dipakai saat masuk ke Admin Panel. Permintaan untuk mengubah proyek, pengaturan, dan foto memakai token admin.
+- `POST /api/auth/login` membuat token admin. `GET /api/auth/verify` memeriksa token yang dikirim lewat header `Authorization: Bearer <token>`.
+- `POST /api/messages` menerima kiriman formulir kontak. Admin memakai `GET /api/messages` untuk Kotak Masuk dan `GET /api/messages/history` untuk Riwayat.
+- `PUT /api/messages/:id/status` mengubah status pesan aktif. `PUT /api/messages/:id/archive` memindahkan pesan ke Riwayat. Endpoint lama `DELETE /api/messages/:id` juga mengarsipkan pesan.
+- Akses Kotak Masuk dan Riwayat serta perubahan data proyek, pengaturan, foto, dan pesan memerlukan token admin.
 
 ```bash
 curl -fsS http://localhost:3001/api/health
@@ -144,7 +158,7 @@ npm --prefix frontend ci --include=dev
 
 Pertahankan `backend/.env` yang sudah dipakai VPS. Cocokkan `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` dengan layanan di VPS. Saat konfigurasi pertama kali, isi juga `ADMIN_USER`, `ADMIN_PASSWORD`, dan `AUTH_SECRET`.
 
-Restore cadangan PostgreSQL dan salin unggahan secara terpisah jika datanya masih ada di Mac. Pertahankan `backend/data/` dan `backend/uploads/` antar-deploy serta beri proses Node izin tulis untuk menyimpan pengaturan, pesan, dan foto. Jika PostgreSQL di VPS baru dibuat dan belum punya tabel, ikuti bagian [Siapkan PostgreSQL](#2-siapkan-postgresql).
+Restore cadangan PostgreSQL dan salin unggahan secara terpisah jika datanya masih ada di Mac. Pertahankan `backend/data/` dan `backend/uploads/` antar-deploy serta beri proses Node izin tulis untuk menyimpan pengaturan, pesan, dan foto. Beri proses Node izin tulis pada `backend/.env` jika kredensial admin akan diubah dari menu **Akun**. Jika PostgreSQL di VPS baru dibuat dan belum punya tabel, ikuti bagian [Siapkan PostgreSQL](#2-siapkan-postgresql).
 
 Restart proses Node melalui pengelola yang sudah digunakan. Untuk PM2, lihat nama di `pm2 list`, lalu gunakan `pm2 restart NAMA_PROSES --update-env`. Jika PM2 sudah terpasang dan layanan ini belum dibuat, jalankan `pm2 start server.js --name cmp-api` dari folder `backend` agar `dotenv` membaca file yang benar. Untuk systemd, restart unit backend yang sudah ada.
 
@@ -207,12 +221,16 @@ Jalankan build dari folder utama repositori. Vite memasukkan `VITE_API_URL` dan 
 VITE_API_URL=https://cmp-api.ciptamajupersada.com/api npm run build
 ```
 
-Publikasikan isi `frontend/dist/` ke document root yang sudah dipakai website. Jika Nginx langsung memakai `frontend/dist/` sebagai root, hasil build sudah berada di lokasi tersebut. Pada server block website, gunakan `try_files $uri $uri/ /index.html;` di `location /` agar membuka `/admin` langsung juga bekerja. Verifikasi halaman utama, login admin, dan foto unggahan lewat browser.
+Tambahkan `VITE_CMP_API_ENABLED=true` pada perintah build untuk mengaktifkan portofolio dari database dan pengiriman formulir kontak setelah data API diverifikasi. Jika frontend dan API memakai domain yang sama, gunakan `VITE_API_URL=/api` dan teruskan `/api/` serta `/uploads/` ke Express melalui reverse proxy.
+
+Publikasikan isi `frontend/dist/` ke document root yang sudah dipakai website. Jika Nginx langsung memakai `frontend/dist/` sebagai root, hasil build sudah berada di lokasi tersebut. Pada server block website, gunakan `try_files $uri $uri/ /index.html;` di `location /` agar membuka `/admin` atau `/login` langsung juga bekerja. Verifikasi halaman utama, login admin, dan foto unggahan lewat browser.
 
 ## Troubleshooting
 
 - **Beranda tampil tapi admin gagal memuat proyek.** Periksa respons `/api/projects`. Jika `/api/health` berhasil dan `/api/projects` gagal, cek log backend, kredensial PostgreSQL, serta keberadaan tabel `public.projects`.
+- **Login atau pengaturan gagal memuat.** Cek `VITE_API_URL` dan respons `/api/health` dari URL API yang dipakai frontend. Restart Vite untuk perubahan lokal atau buat ulang build untuk perubahan produksi.
 - **Portofolio publik belum menampilkan perubahan admin.** Cek `VITE_CMP_API_ENABLED`, URL API yang dipakai saat build, dan isi respons `/api/projects`.
+- **Formulir kontak menampilkan “Online messaging is currently unavailable”.** Set `VITE_CMP_API_ENABLED=true` setelah data API diverifikasi, lalu restart Vite atau buat ulang build.
 - **Role PostgreSQL belum ada.** Gunakan nama role yang benar pada `DB_USER`. Di macOS dengan Homebrew, role awal bisa memakai nama akun macOS.
 - **Port sudah terpakai.** Cek proses dengan `lsof -i :3001` atau `lsof -i :5173`. Hentikan proses dari terminal atau pengelola layanan yang menjalankannya, atau sesuaikan port.
 - **Foto unggahan gagal tampil.** Cek apakah URL `/uploads/...` bisa dibuka dari origin API dan apakah file ada di `backend/uploads/`. Untuk editor crop saat API berada di subdomain lain, minta foto melalui Express agar respons gambar menyertakan header CORS.
