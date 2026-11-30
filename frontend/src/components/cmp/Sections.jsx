@@ -173,7 +173,9 @@ export default function Sections({ onSectionNavigation }) {
     .split(/\r?\n/);
 
   return <main id="main"><section className="hero" id="home">
-    <SitePhoto className="hero-photo" slot="heroMain" photos={photos} alt="CMP technicians inspecting an industrial electrical panel" fetchPriority="high" />
+    <div className="hero-photo">
+      <SitePhoto slot="heroMain" photos={photos} alt="CMP technicians inspecting an industrial electrical panel" fetchPriority="high" />
+    </div>
     <div className="wrap">
       <div className="hero-copy">
         <div className="eyebrow">PT Cipta Maju Persada</div>

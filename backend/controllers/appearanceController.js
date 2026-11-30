@@ -19,7 +19,7 @@ function isRecord(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function isLegacyPortfolioSlot(slot) {
+function isLegacyPortfolioSlot(slot) {  
     return /^cmp-\d{1,3}-\d{1,2}$/.test(slot);
 }
 

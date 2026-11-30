@@ -1,5 +1,37 @@
 /* Public-only styles preserve the existing CMS presentation. */
-.cmp-site { --cmp-primary: #010066; --cmp-accent: #FE0000; --cmp-cta: #E00000; --cmp-cta-hover: #B80000; --cmp-background: #FFFFFF; --cmp-background-alt: #F7F7F7; --cmp-border: #D8D9E2; --cmp-text-secondary: #4A4F63; --cmp-text-primary: #1B1D2E; --cmp-text-light-on-navy: #C9CBE8; --navy: var(--cmp-primary); --red: var(--cmp-accent); --cta: var(--cmp-cta); --hover: var(--cmp-cta-hover); --white: var(--cmp-background); --gray: var(--cmp-background-alt); --border: var(--cmp-border); --muted: var(--cmp-text-secondary); --ink: var(--cmp-text-primary); --tint: var(--cmp-text-light-on-navy); }
+.cmp-site { --cmp-primary: #010066; --cmp-accent: #FE0000; --cmp-cta: #E00000; --cmp-cta-hover: #B80000; --cmp-background: #F5F0E8; --cmp-background-alt: #F8F4EE; --cmp-border: #D8D9E2; --cmp-text-secondary: #4A4F63; --cmp-text-primary: #1B1D2E; --cmp-text-light-on-navy: #C9CBE8; --navy: var(--cmp-primary); --red: var(--cmp-accent); --cta: var(--cmp-cta); --hover: var(--cmp-cta-hover); --white: var(--cmp-background); --gray: var(--cmp-background-alt); --border: var(--cmp-border); --muted: var(--cmp-text-secondary); --ink: var(--cmp-text-primary); --tint: var(--cmp-text-light-on-navy); }
+.cmp-site :is(.hero, .section, .footer) {
+  --section-texture: url('/cmp/deep-blue-diagonal.png');
+  --section-tone: linear-gradient(90deg, rgb(0 29 58 / 66%), rgb(0 39 66 / 40%));
+  --section-blend: 100px;
+  position: relative;
+  isolation: isolate;
+}
+.cmp-site { background-color: #031c46; }
+.cmp-site :is(#about, #solutions, #contact) {
+  --section-texture: url('/cmp/midnight-blue-diagonal.png');
+  --section-tone: linear-gradient(transparent, transparent);
+}
+.cmp-site .hero { --section-tone: linear-gradient(transparent, transparent); }
+/* Each texture moves with its section; fade only the texture at shared edges. */
+.cmp-site :is(.hero, .section, .footer)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--section-tone), var(--section-texture);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(to bottom, transparent, black var(--section-blend), black calc(100% - var(--section-blend)), transparent);
+  pointer-events: none;
+}
+.cmp-site .hero::before {
+  mask-image: linear-gradient(to bottom, black, black calc(100% - var(--section-blend)), transparent);
+}
+.cmp-site .footer::before {
+  mask-image: linear-gradient(to bottom, transparent, black var(--section-blend));
+}
 .cmp-site h2, .cmp-site h3 { font-weight: 700; }
 .cmp-site :is(h1, h2)[data-pointer-navigation]:focus { outline: none; }
 .cmp-site section { scroll-margin-top: 12px; }
@@ -9,44 +41,11 @@
   min-height: calc(100dvh - var(--cmp-nav-height) - 1px);
   padding-block: clamp(48px, 7dvh, 88px);
 }
-.cmp-site .section-flow {
-  --section-edge-fade: clamp(72px, 9vw, 144px);
-  --section-blue-accent: color-mix(in srgb, var(--color-cmp-blue) 9%, transparent);
-  --section-red-accent: color-mix(in srgb, var(--red) 5%, transparent);
-  background-color: var(--white);
-  background-image:
-    linear-gradient(
-      to bottom,
-      var(--white),
-      transparent var(--section-edge-fade),
-      transparent calc(100% - var(--section-edge-fade)),
-      var(--white)
-    ),
-    radial-gradient(ellipse 48% 20% at 0% 15%, var(--section-blue-accent), transparent),
-    radial-gradient(ellipse 46% 22% at 100% 61%, var(--section-blue-accent), transparent),
-    radial-gradient(ellipse 33% 16% at 100% 28%, var(--section-red-accent), transparent),
-    radial-gradient(ellipse 34% 18% at 0% 82%, var(--section-red-accent), transparent);
-}
-.cmp-site .section-flow > .section {
-  position: relative;
-  isolation: isolate;
-}
-.cmp-site .section-flow > .section::before {
-  --section-image-mask: linear-gradient(to bottom, transparent, black 48px, black calc(100% - 84px), transparent);
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: min(100%, max(540px, 64vw));
-  background:
-    radial-gradient(ellipse 34% 52% at var(--section-red-edge, 100%) 40%, var(--section-red-accent), transparent),
-    url('/cmp/section-background.png') center / cover no-repeat;
-  filter: saturate(1.24) contrast(1.04);
-  -webkit-mask-image: var(--section-image-mask);
-  mask-image: var(--section-image-mask);
-  pointer-events: none;
-}
-.cmp-site .section-flow > .section:nth-child(even) { --section-red-edge: 0%; }
+.cmp-site #about :is(.eyebrow, h2, .cmp-glance-value, .cmp-glance-label),
+.cmp-site .section-flow .sectionhead :is(.eyebrow, h2) { color: var(--white); }
+.cmp-site #about :is(.lead, .cmp-glance-list p),
+.cmp-site .section-flow .sectionhead .lead,
+.cmp-site .section-flow .project-empty { color: var(--tint); }
 .cmp-site .close, .cmp-site .gallery-control { display: inline-flex; align-items: center; justify-content: center; }
 .cmp-site dialog { margin: auto; }
 .cmp-site .pagination { display: flex; justify-content: center; gap: 10px; margin-top: 32px; }
@@ -63,9 +62,9 @@
   min-height: 44px;
   margin-top: 12px;
   padding: 8px 14px;
-  border: 1px solid rgb(255 255 255 / 45%);
+  border: 1px solid rgb(245 240 232 / 45%);
   border-radius: 12px;
-  background-color: rgb(255 255 255 / 15%);
+  background-color: rgb(245 240 232 / 15%);
   color: var(--white);
   font-weight: 700;
   line-height: 1.35;

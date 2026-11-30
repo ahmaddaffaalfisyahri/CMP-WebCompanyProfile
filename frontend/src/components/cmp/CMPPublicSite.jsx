@@ -160,15 +160,18 @@ export default function CMPPublicSite() {
 
     function registerReveal(element) {
       const siblings = [...element.parentElement.children].filter(sibling => sibling.tagName !== 'IMG');
-      const staggerIndex = Math.min(siblings.indexOf(element), 4);
-      element.style.setProperty('--reveal-delay', `${staggerIndex * 125}ms`);
+      const index = siblings.indexOf(element);
+      const delay = element.classList.contains('service')
+        ? `calc(${index} * var(--service-stagger, 0ms))`
+        : `${Math.min(index, 4) * 125}ms`;
+      element.style.setProperty('--reveal-delay', delay);
       element.dataset.reveal = 'pending';
       reveal.observe(element);
     }
 
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       root.querySelectorAll('main .section').forEach(section => {
-        section.querySelectorAll('.eyebrow, h2, .lead, .about-img, .cmp-glance-list > li, .project, .contact-row, .form > :not(.small)').forEach(registerReveal);
+        section.querySelectorAll('.eyebrow, h2, .lead, .about-img, .cmp-glance-list > li, .service, .project, .contact-row, .form > :not(.small)').forEach(registerReveal);
       });
       const direction = root.querySelector('.direction');
       if (direction) {
