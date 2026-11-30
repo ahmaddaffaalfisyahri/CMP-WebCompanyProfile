@@ -52,14 +52,7 @@ export default function ProfileConfigModal({ currentUser, onClose, onUpdated }) 
                 return;
             }
 
-            if (data.token) {
-                localStorage.setItem('cmp_admin_token', data.token);
-            }
-            if (data.user) {
-                localStorage.setItem('cmp_admin_user', JSON.stringify(data.user));
-            }
-
-            onUpdated(data.user, data.message || 'Profil berhasil diperbarui!');
+            onUpdated(data.user, data.token, data.message || 'Profil berhasil diperbarui!');
             onClose();
         } catch {
             setError('Terjadi kesalahan jaringan atau server tidak merespons');

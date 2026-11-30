@@ -4,8 +4,10 @@ const messagesController = require('../controllers/messagesController');
 const { requireAuth } = require('../middleware/auth');
 
 router.get('/', requireAuth, messagesController.getAll);
+router.get('/history', requireAuth, messagesController.getHistory);
 router.post('/', messagesController.create);
 router.put('/:id/status', requireAuth, messagesController.updateStatus);
-router.delete('/:id', requireAuth, messagesController.delete);
+router.put('/:id/archive', requireAuth, messagesController.archive);
+router.delete('/:id', requireAuth, messagesController.archive);
 
 module.exports = router;

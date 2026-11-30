@@ -1,6 +1,6 @@
 /* Public-only styles preserve the existing CMS presentation. */
 .cmp-site { --cmp-primary: #010066; --cmp-accent: #FE0000; --cmp-cta: #E00000; --cmp-cta-hover: #B80000; --cmp-background: #F5F0E8; --cmp-background-alt: #F8F4EE; --cmp-border: #D8D9E2; --cmp-text-secondary: #4A4F63; --cmp-text-primary: #1B1D2E; --cmp-text-light-on-navy: #C9CBE8; --navy: var(--cmp-primary); --red: var(--cmp-accent); --cta: var(--cmp-cta); --hover: var(--cmp-cta-hover); --white: var(--cmp-background); --gray: var(--cmp-background-alt); --border: var(--cmp-border); --muted: var(--cmp-text-secondary); --ink: var(--cmp-text-primary); --tint: var(--cmp-text-light-on-navy); }
-.cmp-site :is(.hero, .section, .footer) {
+.cmp-site :is(.hero-intro, .hero, .section, .footer) {
   --section-texture: url('/cmp/deep-blue-diagonal.png');
   --section-tone: linear-gradient(90deg, rgb(0 29 58 / 66%), rgb(0 39 66 / 40%));
   --section-blend: 100px;
@@ -8,13 +8,13 @@
   isolation: isolate;
 }
 .cmp-site { background-color: #031c46; }
-.cmp-site :is(#about, #solutions, #contact) {
+.cmp-site :is(.hero-intro, #solutions, #contact) {
   --section-texture: url('/cmp/midnight-blue-diagonal.png');
   --section-tone: linear-gradient(transparent, transparent);
 }
 .cmp-site .hero { --section-tone: linear-gradient(transparent, transparent); }
-/* Each texture moves with its section; fade only the texture at shared edges. */
-.cmp-site :is(.hero, .section, .footer)::before {
+/* Hero and About Us share the texture on their wrapper so it spans the seam. */
+.cmp-site :is(.hero-intro, .hero, .section:not(#about), .footer)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -26,7 +26,7 @@
   mask-image: linear-gradient(to bottom, transparent, black var(--section-blend), black calc(100% - var(--section-blend)), transparent);
   pointer-events: none;
 }
-.cmp-site .hero::before {
+.cmp-site :is(.hero-intro, .hero)::before {
   mask-image: linear-gradient(to bottom, black, black calc(100% - var(--section-blend)), transparent);
 }
 .cmp-site .footer::before {
@@ -35,12 +35,6 @@
 .cmp-site h2, .cmp-site h3 { font-weight: 700; }
 .cmp-site :is(h1, h2)[data-pointer-navigation]:focus { outline: none; }
 .cmp-site section { scroll-margin-top: 12px; }
-.cmp-site #about {
-  display: grid;
-  align-items: center;
-  min-height: calc(100dvh - var(--cmp-nav-height) - 1px);
-  padding-block: clamp(48px, 7dvh, 88px);
-}
 .cmp-site #about :is(.eyebrow, h2, .cmp-glance-value, .cmp-glance-label),
 .cmp-site .section-flow .sectionhead :is(.eyebrow, h2) { color: var(--white); }
 .cmp-site #about :is(.lead, .cmp-glance-list p),
@@ -94,9 +88,6 @@
 
 @media (min-width: 1024px) {
   html:has(.cmp-site) { --cmp-nav-height: clamp(72px, 4.5vw, 94px); }
-  .cmp-site .header .nav {
-    width: min(2240px, calc(100% - clamp(64px, 6vw, 176px)));
-  }
   .cmp-site .header .logo { width: clamp(108px, 7vw, 150px); }
   .cmp-site .navlinks {
     gap: clamp(24px, 1.8vw, 42px);
@@ -110,13 +101,9 @@
 
 @media (min-width: 1500px) {
   .cmp-site {
-    --wide-wrap: clamp(1200px, calc(86vw - 90px), 2080px);
     --wide-body: clamp(16px, 1vw, 22px);
     --wide-control: clamp(14px, .86vw, 19px);
   }
-  .cmp-site .wrap { width: min(var(--wide-wrap), calc(100% - 100px)); }
-  .cmp-site #projects > .wrap { max-width: none; }
-  .cmp-site .section { padding-block: clamp(88px, 5.2vw, 120px); }
   .cmp-site h2 { font-size: clamp(52px, 3.2vw, 78px); }
   .cmp-site .eyebrow,
   .cmp-site .client,
@@ -128,24 +115,17 @@
 
 
 
-  .cmp-site .lead,
-  .cmp-site .vision p { font-size: clamp(17px, 1.04vw, 24px); }
+  .cmp-site .lead { font-size: clamp(17px, 1.04vw, 24px); }
   .cmp-site .sectionhead .lead { max-width: 43ch; }
   .cmp-site .about-img img { height: clamp(390px, 26vw, 680px); }
   .cmp-site .cmp-glance-value { font-size: clamp(30px, 2vw, 46px); }
 
-  .cmp-site .project-copy,
   .cmp-site .form { padding: clamp(26px, 1.65vw, 40px); }
-  .cmp-site .mission h3,
-  .cmp-site .project h3 { font-size: clamp(21px, 1.3vw, 30px); }
-  .cmp-site .mission p,
-  .cmp-site .project-copy p,
   .cmp-site .contact-row p,
   .cmp-site .contact-row a,
   .cmp-site .contact-row .maps-link { font-size: var(--wide-body); }
   .cmp-site .cmp-glance-label,
   .cmp-site .cmp-glance-list p,
-  .cmp-site .detail,
   .cmp-site .contact-row strong,
   .cmp-site .form label,
   .cmp-site .footer p,

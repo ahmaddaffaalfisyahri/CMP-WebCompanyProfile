@@ -1,32 +1,42 @@
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 const MESSAGES_FILE = path.join(__dirname, '..', 'data', 'messages.json');
 
 function getMessages() {
-    if (!fs.existsSync(MESSAGES_FILE)) {
-        fs.writeFileSync(MESSAGES_FILE, JSON.stringify([], null, 2), 'utf-8');
-        return [];
-    }
     try {
         const raw = fs.readFileSync(MESSAGES_FILE, 'utf-8');
         return JSON.parse(raw);
-    } catch {
-        return [];
+    } catch (error) {
+        if (error.code === 'ENOENT') return [];
+        throw error;
     }
 }
 
 function saveMessages(data) {
-    fs.writeFileSync(MESSAGES_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    const temporaryFile = `${MESSAGES_FILE}.${randomUUID()}.tmp`;
+    try {
+        fs.writeFileSync(temporaryFile, JSON.stringify(data, null, 2), { encoding: 'utf-8', mode: 0o600 });
+        fs.renameSync(temporaryFile, MESSAGES_FILE);
+    } finally {
+        fs.rmSync(temporaryFile, { force: true });
+    }
 }
 
 const messagesController = {
     // GET /api/messages (Admin only)
     getAll: (_req, res) => {
-        const messages = getMessages();
-        // Sort descending by created_at
+        const messages = getMessages().filter(message => !message.archived_at);
         messages.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        res.json({ ok: true, data: messages });
+        res.set('Cache-Control', 'no-store').json({ ok: true, data: messages });
+    },
+
+    // GET /api/messages/history (Admin only)
+    getHistory: (_req, res) => {
+        const messages = getMessages().filter(message => message.archived_at);
+        messages.sort((a, b) => new Date(b.archived_at) - new Date(a.archived_at));
+        res.set('Cache-Control', 'no-store').json({ ok: true, data: messages });
     },
 
     // POST /api/messages (Public form submission)
@@ -63,7 +73,7 @@ const messagesController = {
         const { id } = req.params;
         const { status } = req.body;
         const messages = getMessages();
-        const idx = messages.findIndex(m => m.id === id);
+        const idx = messages.findIndex(m => m.id === id && !m.archived_at);
 
         if (idx === -1) {
             return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
@@ -75,19 +85,21 @@ const messagesController = {
         res.json({ ok: true, message: 'Status pesan diperbarui', data: messages[idx] });
     },
 
-    // DELETE /api/messages/:id (Admin delete message)
-    delete: (req, res) => {
+    // PUT /api/messages/:id/archive, also used by the existing DELETE route.
+    archive: (req, res) => {
         const { id } = req.params;
-        let messages = getMessages();
-        const initialLen = messages.length;
-        messages = messages.filter(m => m.id !== id);
+        const messages = getMessages();
+        const message = messages.find(item => item.id === id);
 
-        if (messages.length === initialLen) {
+        if (!message) {
             return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
         }
 
-        saveMessages(messages);
-        res.json({ ok: true, message: 'Pesan berhasil dihapus' });
+        if (!message.archived_at) {
+            message.archived_at = new Date().toISOString();
+            saveMessages(messages);
+        }
+        res.json({ ok: true, message: 'Pesan dipindahkan ke riwayat', data: message });
     }
 };
 

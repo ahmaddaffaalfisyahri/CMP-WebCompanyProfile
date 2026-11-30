@@ -3,54 +3,73 @@ import React, { useState, useEffect } from 'react';
 import { Mail, X, Loader2, Inbox, Trash2, CheckSquare, Square } from 'lucide-react';
 import { API, getAuthHeaders } from '../../utils/api';
 
-export default function MessagesInboxModal({ onClose }) {
+export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
     const [overlayRef, dismiss] = useMotionDismiss(onClose);
+    const [view, setView] = useState('inbox');
     const [messages, setMessages] = useState([]);
     const [loading, setLoading] = useState(true);
-
-    const loadMessages = () => {
-        setLoading(true);
-        fetch(`${API}/messages`, {
-            headers: getAuthHeaders()
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data?.data) setMessages(data.data);
-            })
-            .catch(() => {})
-            .finally(() => setLoading(false));
-    };
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const [loadError, setLoadError] = useState('');
+    const [actionError, setActionError] = useState('');
+    const [updating, setUpdating] = useState(false);
+    const isHistory = view === 'history';
 
     useEffect(() => {
-        loadMessages();
-    }, []);
+        const controller = new AbortController();
+        fetch(`${API}/messages${isHistory ? '/history' : ''}`, {
+            headers: getAuthHeaders(),
+            signal: controller.signal,
+        })
+            .then(async res => {
+                const result = await res.json();
+                if (!res.ok || !result.ok || !Array.isArray(result.data)) throw new Error('Respons pesan tidak valid');
+                if (controller.signal.aborted) return;
+                setMessages(result.data);
+                if (!isHistory) onUnreadCountChange(result.data.filter(message => message.status === 'unread').length);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setLoadError(isHistory ? 'Riwayat pesan gagal dimuat.' : 'Pesan masuk gagal dimuat.');
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
+        return () => controller.abort();
+    }, [isHistory, loadAttempt, onUnreadCountChange]);
 
-    const toggleStatus = async (id, currentStatus) => {
-        const nextStatus = currentStatus === 'unread' ? 'contacted' : 'unread';
+    function changeView(nextView) {
+        if (nextView === view) return;
+        setLoadError('');
+        setActionError('');
+        setLoading(true);
+        setView(nextView);
+    }
+
+    async function updateMessage(message, action) {
+        const archive = action === 'archive';
+        if (archive && !confirm('Hapus pesan ini dari kotak masuk? Pesan tetap tersimpan di Riwayat.')) return;
+        setUpdating(true);
+        setActionError('');
         try {
-            await fetch(`${API}/messages/${id}/status`, {
+            const response = await fetch(`${API}/messages/${encodeURIComponent(message.id)}/${action}`, {
                 method: 'PUT',
                 headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify({ status: nextStatus })
+                body: archive ? undefined : JSON.stringify({ status: message.status === 'unread' ? 'contacted' : 'unread' }),
             });
-            setMessages(prev => prev.map(m => m.id === id ? { ...m, status: nextStatus } : m));
+            const result = await response.json();
+            if (!response.ok || !result.ok || result.data?.id !== message.id || (archive && !result.data.archived_at)) {
+                throw new Error('Perubahan pesan tidak dikonfirmasi');
+            }
+            const nextMessages = archive
+                ? messages.filter(item => item.id !== message.id)
+                : messages.map(item => item.id === message.id ? result.data : item);
+            setMessages(nextMessages);
+            onUnreadCountChange(nextMessages.filter(item => item.status === 'unread').length);
         } catch {
-            alert('Gagal mengubah status');
+            setActionError(archive ? 'Pesan gagal dipindahkan ke riwayat.' : 'Status pesan gagal diubah.');
+        } finally {
+            setUpdating(false);
         }
-    };
-
-    const deleteMessage = async (id) => {
-        if (!confirm('Hapus pesan ini dari inbox?')) return;
-        try {
-            await fetch(`${API}/messages/${id}`, {
-                method: 'DELETE',
-                headers: getAuthHeaders()
-            });
-            setMessages(prev => prev.filter(m => m.id !== id));
-        } catch {
-            alert('Gagal menghapus pesan');
-        }
-    };
+    }
 
     return (
         <div
@@ -73,6 +92,8 @@ export default function MessagesInboxModal({ onClose }) {
                         </div>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Tutup pesan"
                         onClick={dismiss}
                         className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition cursor-pointer"
                     >
@@ -80,15 +101,43 @@ export default function MessagesInboxModal({ onClose }) {
                     </button>
                 </div>
 
+                <div role="group" aria-label="Tampilan pesan" className="mt-4 flex flex-wrap gap-2">
+                    {[['inbox', 'Kotak Masuk'], ['history', 'Riwayat']].map(([key, label]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            aria-pressed={view === key}
+                            disabled={updating}
+                            onClick={() => changeView(key)}
+                            className={`rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer disabled:opacity-60 ${view === key ? 'bg-cmp-navy text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                {actionError && <p role="alert" className="mt-4 text-sm text-rose-700">{actionError}</p>}
+
                 {loading ? (
-                    <div className="py-16 flex justify-center">
-                        <Loader2 size={32} className="text-cmp-blue animate-spin" />
+                    <div role="status" className="py-16 flex justify-center">
+                        <Loader2 size={32} className="text-cmp-blue animate-spin" aria-hidden="true" />
+                        <span className="sr-only">Memuat pesan</span>
+                    </div>
+                ) : loadError ? (
+                    <div className="py-16 text-center">
+                        <p role="alert" className="text-sm text-rose-700">{loadError}</p>
+                        <button type="button" className="mt-3 text-sm font-semibold text-cmp-navy underline cursor-pointer" onClick={() => {
+                            setLoading(true);
+                            setLoadError('');
+                            setLoadAttempt(attempt => attempt + 1);
+                        }}>
+                            Coba lagi
+                        </button>
                     </div>
                 ) : messages.length === 0 ? (
                     <div className="py-16 text-center">
                         <Inbox size={40} className="mx-auto text-slate-300 mb-2" />
-                        <p className="text-sm font-semibold text-slate-600">Belum ada pesan masuk</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Pesan yang dikirim dari form kontak website akan tampil di sini</p>
+                        <p className="text-sm font-semibold text-slate-600">{isHistory ? 'Belum ada pesan di riwayat' : 'Belum ada pesan masuk'}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">{isHistory ? 'Pesan yang dihapus dari kotak masuk akan tampil di sini' : 'Pesan dari formulir kontak website akan tampil di sini'}</p>
                     </div>
                 ) : (
                     <div className="mt-5 space-y-3">
@@ -96,7 +145,7 @@ export default function MessagesInboxModal({ onClose }) {
                             <div
                                 key={msg.id}
                                 className={`p-4 rounded-2xl border transition ${
-                                    msg.status === 'unread'
+                                    !isHistory && msg.status === 'unread'
                                         ? 'bg-cmp-blue-soft/50 border-cmp-blue/30'
                                         : 'bg-white border-slate-200'
                                 }`}
@@ -112,9 +161,11 @@ export default function MessagesInboxModal({ onClose }) {
                                             {msg.status === 'unread' ? 'Baru' : 'Sudah Dihubungi'}
                                         </span>
                                     </div>
-                                    <span className="text-[11px] text-slate-400">
-                                        {new Date(msg.created_at).toLocaleString('id-ID')}
-                                    </span>
+                                    <div className="text-[11px] text-slate-500">
+                                        {isHistory && <>Diterima </>}
+                                        <time dateTime={msg.created_at}>{new Date(msg.created_at).toLocaleString('id-ID')}</time>
+                                        {isHistory && <div>Diarsipkan <time dateTime={msg.archived_at}>{new Date(msg.archived_at).toLocaleString('id-ID')}</time></div>}
+                                    </div>
                                 </div>
 
                                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mb-2 font-medium">
@@ -126,25 +177,27 @@ export default function MessagesInboxModal({ onClose }) {
                                     {msg.message}
                                 </p>
 
-                                <div className="mt-3 flex items-center justify-end gap-2 pt-2 border-t border-slate-100/60">
+                                {!isHistory && <div className="mt-3 flex items-center justify-end gap-2 pt-2 border-t border-slate-100/60">
                                     <button
                                         type="button"
-                                        onClick={() => toggleStatus(msg.id, msg.status)}
-                                        className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition cursor-pointer"
+                                        disabled={updating}
+                                        onClick={() => updateMessage(msg, 'status')}
+                                        className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition cursor-pointer disabled:opacity-60"
                                     >
                                         {msg.status === 'unread' ? <CheckSquare size={14} className="text-emerald-500" /> : <Square size={14} />}
                                         <span>{msg.status === 'unread' ? 'Tandai Sudah Dihubungi' : 'Tandai Belum'}</span>
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => deleteMessage(msg.id)}
-                                        className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                                        title="Hapus pesan"
+                                        disabled={updating}
+                                        onClick={() => updateMessage(msg, 'archive')}
+                                        className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-60"
+                                        title="Hapus dari kotak masuk"
                                     >
                                         <Trash2 size={14} />
                                         <span>Hapus</span>
                                     </button>
-                                </div>
+                                </div>}
                             </div>
                         ))}
                     </div>

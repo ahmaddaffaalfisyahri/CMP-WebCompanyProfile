@@ -24,7 +24,8 @@ function sectionScrollPosition(section, header) {
   if (section.id === 'about') {
     return Math.ceil(window.scrollY + top - header.getBoundingClientRect().height);
   }
-  if (section.id === 'projects') {
+  const viewportHeight = window.innerHeight - header.getBoundingClientRect().height;
+  if (section.id === 'projects' || (section.id === 'solutions' && height > viewportHeight)) {
     const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
     return window.scrollY + top - padding - margin;
@@ -136,10 +137,6 @@ export default function CMPPublicSite() {
       for (const { target, isIntersecting } of entries) {
         if (target.classList.contains('hero')) {
           target.dataset.heroVisible = String(isIntersecting);
-        } else if (target.classList.contains('direction')) {
-          for (const card of target.querySelectorAll('.vision, .mission')) {
-            card.dataset.reveal = isIntersecting ? 'shown' : 'pending';
-          }
         } else {
           target.dataset.reveal = isIntersecting ? 'shown' : 'pending';
         }
@@ -161,27 +158,17 @@ export default function CMPPublicSite() {
     function registerReveal(element) {
       const siblings = [...element.parentElement.children].filter(sibling => sibling.tagName !== 'IMG');
       const index = siblings.indexOf(element);
-      const delay = element.classList.contains('service')
-        ? `calc(${index} * var(--service-stagger, 0ms))`
-        : `${Math.min(index, 4) * 125}ms`;
+      let delay = `${Math.min(index, 4) * 125}ms`;
+      if (element.classList.contains('mission')) delay = `calc(160ms + ${index} * var(--mission-stagger, 0ms))`;
       element.style.setProperty('--reveal-delay', delay);
       element.dataset.reveal = 'pending';
       reveal.observe(element);
     }
 
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      root.querySelectorAll('main .section').forEach(section => {
-        section.querySelectorAll('.eyebrow, h2, .lead, .about-img, .cmp-glance-list > li, .service, .project, .contact-row, .form > :not(.small)').forEach(registerReveal);
+      root.querySelectorAll('main .section:not(#solutions)').forEach(section => {
+        section.querySelectorAll('.eyebrow, h2, .lead, .about-img, .cmp-glance-list > li, .direction, .vision, .mission, .project, .contact-row, .form > :not(.small)').forEach(registerReveal);
       });
-      const direction = root.querySelector('.direction');
-      if (direction) {
-        direction.querySelectorAll('.vision, .mission').forEach((card, index) => {
-          const delay = index === 0 ? 0 : 360 + (index - 1) * 140;
-          card.style.setProperty('--direction-delay', `${delay}ms`);
-          card.dataset.reveal = 'pending';
-        });
-        reveal.observe(direction);
-      }
       reveal.observe(root.querySelector('.hero'));
       if (grid) gridChanges.observe(grid, { childList: true });
     }

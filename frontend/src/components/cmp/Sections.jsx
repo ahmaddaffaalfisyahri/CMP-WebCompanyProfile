@@ -1,10 +1,11 @@
 // Content transcribed from the supplied prototype; pending official PDF verification.
 import { Fragment, useEffect, useState } from 'react';
-import { ArrowRight, ChevronDown, Factory, FileText, HardHat, LaptopMinimal, Layers, Package, Settings, Target, TrendingUp, Wrench } from 'lucide-react';
+import { ChevronDown, Layers, Settings, Target, TrendingUp } from 'lucide-react';
 import { useCountUp, useInView } from '../../hooks/useInView.js';
 import { imageUrl } from '../../utils/api.js';
 import { defaultWebsiteText, originalSectionPhotos, readAppearance, readLegacyContact } from '../../utils/websiteSettings.js';
 import { Portfolio, Contact } from './Interactive.jsx';
+import Solutions from './Solutions.jsx';
 
 const missions = [
   {
@@ -33,79 +34,16 @@ const missions = [
   },
 ];
 
-const services = [
-  {
-    number: '01',
-    icon: FileText,
-    title: 'Mechanical\nElectrical Design',
-    description: 'Integrated, efficient M&E design tailored to project requirements.',
-  },
-  {
-    number: '02',
-    icon: Package,
-    title: 'Procurement',
-    description: 'High-quality materials and equipment, aligned with specifications and schedule.',
-  },
-  {
-    number: '03',
-    icon: Factory,
-    title: 'Manufacture',
-    description: 'Panel and component fabrication with strict quality control.',
-  },
-  {
-    number: '04',
-    icon: HardHat,
-    title: 'Project\nErection',
-    description: 'On-site installation and commissioning to standards and schedule.',
-  },
-  {
-    number: '05',
-    icon: LaptopMinimal,
-    title: 'Software\nDevelopment',
-    description: 'Control and monitoring system development and configuration.',
-  },
-  {
-    number: '06',
-    icon: Wrench,
-    title: 'Troubleshooting',
-    description: 'System diagnostics and repairs to maintain optimal performance.',
-  },
-];
-
-function ServiceCard({ number, title, description, icon: Icon }) {
+function MissionRow({ number, title, description, icon: Icon }) {
   return (
-    <article className="service">
-      <div className="service-corner" aria-hidden="true">
-        <svg viewBox="0 0 140 100" preserveAspectRatio="none">
-          <path className="service-corner-accent" d="M0 0 H140 C124 40 108 72 70 72 H48 C27 72 10 84 0 100 Z" />
-          <path className="service-corner-fill" d="M0 0 H135 C119 38 104 68 69 68 H48 C27 68 10 80 0 95 Z" />
-        </svg>
-        <span className="service-number">{number}</span>
-      </div>
-      <Icon className="service-icon" size={54} strokeWidth={2.2} aria-hidden="true" />
-      <h3>{title}</h3>
-      <div className="service-divider" aria-hidden="true" />
-      <p>{description}</p>
-    </article>
-  );
-}
-
-function MissionCard({ number, title, description, icon: Icon }) {
-  return (
-    <article className="mission">
-      <div className="mission-number" aria-hidden="true">{number}</div>
-      <div className="mission-corner" aria-hidden="true">
-        <svg className="mission-corner-shape" viewBox="0 0 120 112" preserveAspectRatio="none">
-          <path d="M8 0H120V105H83Z" />
-          <path className="mission-corner-accent" d="M8 0 83 105H120" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <Icon className="mission-icon" />
-      </div>
+    <li className="mission">
+      <span className="mission-number" aria-hidden="true">{number}</span>
+      <Icon className="mission-icon" aria-hidden="true" />
       <div className="mission-copy">
         <h3>{title}</h3>
         <p>{description}</p>
       </div>
-    </article>
+    </li>
   );
 }
 
@@ -171,8 +109,9 @@ export default function Sections({ onSectionNavigation }) {
   const heroLines = text.heroTitle
     .replace(/^([^\r\n]+?)[ \t]+(and)\r?\n([^\r\n]+)$/i, '$1\n$2\n$3')
     .split(/\r?\n/);
+  const heroDescription = text.heroDescription.replace(/\b(solutions)\s*[-–—]\s*(from)\b/i, '$1 $2');
 
-  return <main id="main"><section className="hero" id="home">
+  return <main id="main"><div className="hero-intro"><section className="hero" id="home">
     <div className="hero-photo">
       <SitePhoto slot="heroMain" photos={photos} alt="CMP technicians inspecting an industrial electrical panel" fetchPriority="high" />
     </div>
@@ -180,11 +119,8 @@ export default function Sections({ onSectionNavigation }) {
       <div className="hero-copy">
         <div className="eyebrow">PT Cipta Maju Persada</div>
         <h1>{heroLines.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{line}</Fragment>)}</h1>
-        <p>{text.heroDescription}</p>
-        <div className="hero-actions">
-          <a className="btn" href="#solutions">Explore Our Services</a>
-          <a className="textlink" href="#about">Discover CMP <ArrowRight size={20} aria-hidden="true" /></a>
-        </div>
+        <p>{heroDescription}</p>
+        <a className="btn hero-cta" href="#solutions">Explore Our Services</a>
       </div>
     </div>
     <a className="hero-scroll" href="#about" aria-label="Scroll to About Us" onClick={onSectionNavigation}>
@@ -192,7 +128,6 @@ export default function Sections({ onSectionNavigation }) {
       <ChevronDown size={24} strokeWidth={3} aria-hidden="true" />
     </a>
   </section>
-<div className="section-flow">
 <section className="section" id="about">
   <div className="wrap split">
     <div>
@@ -209,31 +144,31 @@ export default function Sections({ onSectionNavigation }) {
     </div>
   </div>
 </section>
+</div>
+<div className="section-flow">
 <section className="section" id="direction">
-  <div className="wrap">
-    <div className="sectionhead">
-      <div><div className="eyebrow">Our direction</div><h2>Vision & Mission</h2></div>
-      <p className="lead">Innovative, efficient engineering that delivers value.</p>
-    </div>
-    <div className="direction">
-      <article className="vision"><div><h3>Our Vision</h3><p>To be a trusted Mechanical & Electrical company in Indonesia, delivering innovative, efficient and high-value electromechanical solutions and growing alongside our customers across industrial sectors.</p></div><SitePhoto slot="vision" photos={photos} alt="CMP field engineering work" /></article>
-      <div className="missions">
-        {missions.map(mission => <MissionCard key={mission.number} {...mission} />)}
+  <div className="direction-photo" aria-hidden="true">
+    <SitePhoto slot="vision" photos={photos} alt="" loading="lazy" decoding="async" />
+  </div>
+  <div className="wrap split">
+    <div className="sectionhead direction-intro">
+      <div>
+        <div className="eyebrow">Our direction</div>
+        <h2>Vision &amp;<br />Mission</h2>
       </div>
     </div>
-  </div>
-</section>
-<section className="section" id="solutions">
-  <div className="wrap">
-    <div className="sectionhead">
-      <div><div className="eyebrow">Turn-key solutions</div><h2>Built from Idea<br />to Operation.</h2></div>
-      <p className="lead">Six capabilities for end-to-end project delivery.</p>
-    </div>
-    <div className="services">
-      {services.map(service => <ServiceCard key={service.number} {...service} />)}
+    <div className="direction">
+      <article className="vision">
+        <h3>Our Vision</h3>
+        <p>To be a trusted Mechanical & Electrical company in Indonesia, delivering innovative, efficient and high-value electromechanical solutions and growing alongside our customers across industrial sectors.</p>
+      </article>
+      <ol className="missions" aria-label="Our missions">
+        {missions.map(mission => <MissionRow key={mission.number} {...mission} />)}
+      </ol>
     </div>
   </div>
 </section>
+<Solutions />
 <Portfolio photos={photos} />
 </div>
 

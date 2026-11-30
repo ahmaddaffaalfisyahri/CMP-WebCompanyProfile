@@ -5,7 +5,7 @@ export const publicApiEnabled = import.meta.env.VITE_CMP_API_ENABLED === 'true';
 
 export const defaultWebsiteText = {
   heroTitle: 'Engineering\nfor Better\nPerformance.',
-  heroDescription: 'Integrated Mechanical, Electrical & Automation solutions — from planning and engineering to installation, commissioning and maintenance.',
+  heroDescription: 'Integrated Mechanical, Electrical & Automation solutions from planning and engineering to installation, commissioning and maintenance.',
   establishedYear: 2020,
   disciplineCount: 3,
   projectSolutions: 'End-to-End',
@@ -34,7 +34,7 @@ export const sectionPhotoGroups = [
     title: 'About Us dan Vision & Mission',
     photos: [
       { slot: 'aboutTeam', label: 'Foto tim CMP', original: '/cmp/1127.jpg', cropFrames: { desktop: 16 / 11, mobile: 15 / 11 } },
-      { slot: 'vision', label: 'Foto Our Vision', original: '/cmp/856.jpg', cropFrames: { desktop: 35 / 12, mobile: 41 / 20 } },
+      { slot: 'vision', label: 'Foto latar Vision & Mission', original: '/cmp/vision-conveyor.webp', cropFrames: { desktop: 16 / 10, mobile: 4 / 3 } },
     ],
   },
 ];

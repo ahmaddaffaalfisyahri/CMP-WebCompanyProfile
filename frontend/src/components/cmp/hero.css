@@ -1,10 +1,18 @@
 .cmp-site .hero {
+  --section-blend: clamp(180px, 34dvh, 360px);
+  --hero-bottom-space: clamp(64px, 9dvh, 96px);
+  --hero-bottom-mask: linear-gradient(to top,
+    transparent,
+    rgb(0 0 0 / 8%) calc(var(--section-blend) * .2),
+    rgb(0 0 0 / 50%) calc(var(--section-blend) * .5),
+    rgb(0 0 0 / 92%) calc(var(--section-blend) * .8),
+    black var(--section-blend));
   position: relative;
   isolation: isolate;
   overflow: hidden;
   min-height: 100dvh;
   padding-top: calc(var(--cmp-nav-height) + 1px);
-  padding-bottom: 28px;
+  padding-bottom: var(--hero-bottom-space);
   color: var(--white);
 }
 
@@ -16,9 +24,9 @@
   width: 66.5%;
   height: 100%;
   overflow: hidden;
-  -webkit-mask-image: var(--hero-mask), linear-gradient(black calc(100% - 48px), transparent);
+  -webkit-mask-image: var(--hero-mask), var(--hero-bottom-mask);
   -webkit-mask-composite: source-in;
-  mask-image: var(--hero-mask), linear-gradient(black calc(100% - 48px), transparent);
+  mask-image: var(--hero-mask), var(--hero-bottom-mask);
   mask-composite: intersect;
   pointer-events: none;
 }
@@ -48,7 +56,7 @@
     radial-gradient(ellipse at top right, rgb(190 0 35 / 23%), transparent 32%),
     linear-gradient(0deg, rgb(0 27 63 / 16%), transparent 34%),
     linear-gradient(90deg, rgb(0 29 58 / 66%) 0%, rgb(0 39 66 / 40%) 36%, transparent 73%);
-  mask-image: linear-gradient(black calc(100% - 72px), transparent);
+  mask-image: var(--hero-bottom-mask);
   pointer-events: none;
 }
 
@@ -57,13 +65,12 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  width: min(2080px, calc(100% - clamp(48px, 9.8vw, 192px)));
-  min-height: clamp(500px, min(45vw, calc(100svh - var(--cmp-nav-height) - 28px)), 820px);
+  min-height: calc(100dvh - var(--cmp-nav-height) - 1px - var(--hero-bottom-space));
 }
 
 .cmp-site .hero-copy {
   width: min(49%, 880px);
-  padding-block: clamp(52px, 5.2vw, 90px);
+  padding-block: clamp(36px, 4.8vw, 76px);
 }
 
 .cmp-site .hero .eyebrow {
@@ -82,45 +89,23 @@
 }
 
 .cmp-site .hero h1 {
-  font-size: clamp(36px, 4.2vw, 81px);
+  font-size: clamp(42px, 4.9vw, 90px);
   line-height: 1.08;
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
 }
 
 .cmp-site .hero p {
-  max-width: 53ch;
+  max-width: 48ch;
   margin: clamp(20px, 1.72vw, 33px) 0 clamp(24px, 2.05vw, 38px);
   color: var(--white);
-  font-size: clamp(16px, 1.26vw, 22px);
+  font-size: clamp(16px, 1.4vw, 24px);
 }
 
-.cmp-site .hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px clamp(18px, 1.75vw, 30px);
-}
-
-.cmp-site .hero-actions .btn,
-.cmp-site .hero-actions .textlink {
-  font-size: clamp(14px, 1.1vw, 19px);
-}
-
-.cmp-site .hero-actions .btn {
+.cmp-site .hero .hero-cta {
   padding: clamp(12px, .93vw, 17px) clamp(20px, 1.62vw, 30px);
+  font-size: clamp(14px, 1.2vw, 20px);
 }
-
-.cmp-site .hero-actions .textlink {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  padding-block: 8px;
-  font-weight: 700;
-}
-
-.cmp-site .hero-actions .textlink:hover { text-decoration: underline; }
 
 .cmp-site .hero-scroll {
   position: absolute;
@@ -157,11 +142,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .cmp-site .hero:not([data-hero-visible="false"]) .hero-scroll svg {
-    animation: cmp-scroll-cue 1.5s ease-in-out 3;
+    animation: cmp-scroll-cue 1.6s ease-in-out infinite;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 671px) {
   .cmp-site .hero-scroll {
     bottom: clamp(24px, 4.6dvh, 44px);
   }
@@ -169,13 +154,17 @@
 
 @media (max-width: 670px) {
   .cmp-site .hero {
+    --section-blend: 112px;
+    --hero-bottom-space: 28px;
     --hero-photo-height: clamp(225px, 69vw, 380px);
+    min-height: auto;
   }
 
   .cmp-site .hero-photo {
-    --hero-mask: linear-gradient(180deg, black 0%, black 52%, rgb(0 0 0 / 72%) 72%, transparent 100%);
     width: 100%;
     height: var(--hero-photo-height);
+    -webkit-mask-image: var(--hero-bottom-mask);
+    mask-image: var(--hero-bottom-mask);
   }
   .cmp-site .hero-photo > img { object-position: right center; }
 
@@ -185,7 +174,6 @@
 
   .cmp-site .hero > .wrap {
     display: block;
-    width: calc(100% - 36px);
     min-height: auto;
     padding-top: calc(var(--hero-photo-height) - 36px);
   }
@@ -195,5 +183,5 @@
     padding-block: 0 56px;
   }
 
-  .cmp-site .hero h1 { font-size: clamp(32px, 9.6vw, 50px); }
+  .cmp-site .hero h1 { font-size: clamp(32px, 10.4vw, 50px); }
 }

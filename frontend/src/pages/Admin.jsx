@@ -6,6 +6,7 @@ import {
 
 import cmpLogo from '../assets/CMP_Logo_Transparant.png';
 import { API, getAuthHeaders, imageUrl } from '../utils/api';
+import useAdminSession from '../hooks/useAdminSession.js';
 
 // Admin Subcomponents
 import LoginPortal from '../components/admin/LoginPortal';
@@ -80,10 +81,22 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
 }
 
 export default function Admin() {
-    const [authChecking, setAuthChecking] = useState(true);
-    const [token, setToken]               = useState('');
-    const [currentUser, setCurrentUser]   = useState(null);
+    const { checking, session, notice, start, update, logout } = useAdminSession();
 
+    if (checking) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-50">
+                <Loader2 size={36} className="text-cmp-blue animate-spin" />
+            </div>
+        );
+    }
+
+    if (!session) return <LoginPortal onLoginSuccess={start} notice={notice} />;
+
+    return <AdminDashboard currentUser={session.user} onLogout={logout} onProfileUpdated={update} />;
+}
+
+function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     const [projects, setProjects]         = useState([]);
     const [fetching, setFetching]         = useState(false);
     const [projectsError, setProjectsError] = useState(false);
@@ -99,38 +112,6 @@ export default function Admin() {
 
     const notify = (message, type = 'success') => setToast({ message, type });
 
-
-    // ── Verify session token on mount ─────────────────────────────────────────
-    useEffect(() => {
-        const verifySession = async () => {
-            const savedToken = localStorage.getItem('cmp_admin_token');
-            if (!savedToken) {
-                setToken('');
-                setAuthChecking(false);
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API}/auth/verify`, {
-                    headers: { 'Authorization': `Bearer ${savedToken}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    setToken(savedToken);
-                    setCurrentUser(data.user || { username: 'cmp' });
-                } else {
-                    localStorage.removeItem('cmp_admin_token');
-                    localStorage.removeItem('cmp_admin_user');
-                    setToken('');
-                    setCurrentUser(null);
-                }
-            } catch {
-                setToken(savedToken);
-            }
-            setAuthChecking(false);
-        };
-        verifySession();
-    }, []);
 
     // ── Fetch Projects ────────────────────────────────────────────────────────
     const load = async () => {
@@ -152,21 +133,16 @@ export default function Admin() {
     };
 
     useEffect(() => {
-        if (token) {
-            load();
-            // Check unread messages count
-            fetch(`${API}/messages`, { headers: getAuthHeaders() })
-                .then(r => r.json())
-                .then(d => {
-                    if (d?.data) {
-                        const unread = d.data.filter(m => m.status === 'unread').length;
-                        setUnreadCount(unread);
-                    }
-                })
-                .catch(() => {});
-        }
-    }, [token]);
-
+        load();
+        fetch(`${API}/messages`, { headers: getAuthHeaders() })
+            .then(response => response.json())
+            .then(result => {
+                if (Array.isArray(result.data)) {
+                    setUnreadCount(result.data.filter(message => message.status === 'unread').length);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     // ── Save (create / update) ───────────────────────────────────────────────
     const handleSave = async (form) => {
@@ -206,42 +182,6 @@ export default function Admin() {
         }
     };
 
-    // ── Logout ────────────────────────────────────────────────────────────────
-    const handleLogout = async () => {
-        try {
-            await fetch(`${API}/auth/logout`, {
-                method: 'POST',
-                headers: getAuthHeaders()
-            });
-        } catch {
-            // Ignore
-        }
-        localStorage.removeItem('cmp_admin_token');
-        localStorage.removeItem('cmp_admin_user');
-        setToken('');
-        setCurrentUser(null);
-        notify('Anda telah berhasil keluar');
-    };
-
-    if (authChecking) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-slate-50">
-                <Loader2 size={36} className="text-cmp-blue animate-spin" />
-            </div>
-        );
-    }
-
-    if (!token) {
-        return (
-            <LoginPortal
-                onLoginSuccess={(user) => {
-                    setToken(localStorage.getItem('cmp_admin_token') || '');
-                    setCurrentUser(user);
-                }}
-            />
-        );
-    }
-
     return (
         <div className="cmp-admin min-h-screen bg-slate-50 font-sans text-slate-800">
             {/* Top Navigation Bar */}
@@ -256,10 +196,7 @@ export default function Admin() {
                     <div className="flex flex-wrap items-center gap-2">
                         {/* Tombol Kotak Masuk Pesan */}
                         <button
-                            onClick={() => {
-                                setInboxOpen(true);
-                                setUnreadCount(0);
-                            }}
+                            onClick={() => setInboxOpen(true)}
                             className="relative flex items-center gap-1.5 text-xs text-cmp-navy px-3.5 py-2 rounded-xl border border-cmp-navy/15 hover:border-cmp-navy/30 hover:bg-cmp-blue-soft transition cursor-pointer"
                             title="Kotak Masuk Pesan dari Website"
                         >
@@ -303,7 +240,7 @@ export default function Admin() {
                         </a>
 
                         <button
-                            onClick={handleLogout}
+                            onClick={onLogout}
                             className="flex items-center gap-1.5 text-xs text-cmp-red hover:text-white px-3.5 py-2 rounded-xl border border-cmp-red/25 hover:bg-cmp-red-hover transition cursor-pointer"
                         >
                             <LogOut size={14} />
@@ -382,8 +319,8 @@ export default function Admin() {
                 <ProfileConfigModal
                     currentUser={currentUser}
                     onClose={() => setProfileOpen(false)}
-                    onUpdated={(updatedUser, msg) => {
-                        setCurrentUser(updatedUser);
+                    onUpdated={(updatedUser, token, msg) => {
+                        onProfileUpdated(updatedUser, token);
                         notify(msg || 'Profil berhasil diperbarui!');
                     }}
                 />
@@ -401,6 +338,7 @@ export default function Admin() {
             {inboxOpen && (
                 <MessagesInboxModal
                     onClose={() => setInboxOpen(false)}
+                    onUnreadCountChange={setUnreadCount}
                 />
             )}
 

@@ -3,7 +3,7 @@ import { User, Lock, Eye, EyeOff, LogIn, Loader2, AlertCircle } from 'lucide-rea
 import cmpLogo from '../../assets/CMP_Logo_Transparant.png';
 import { API } from '../../utils/api';
 
-export default function LoginPortal({ onLoginSuccess }) {
+export default function LoginPortal({ onLoginSuccess, notice }) {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -26,15 +26,12 @@ export default function LoginPortal({ onLoginSuccess }) {
                 body: JSON.stringify({ username: username.trim(), password }),
             });
             const data = await res.json();
-            if (!res.ok || !data.ok) {
+            if (!res.ok || !data.ok || !data.token) {
                 setError(data.error || 'Username atau password yang Anda masukkan salah');
-                setLoading(false);
                 return;
             }
 
-            localStorage.setItem('cmp_admin_token', data.token);
-            localStorage.setItem('cmp_admin_user', JSON.stringify(data.user || { username: username.trim() }));
-            onLoginSuccess(data.user);
+            onLoginSuccess(data.token, data.user || { username: username.trim() });
         } catch {
             setError('Gagal menghubungi server backend. Pastikan server backend sedang berjalan.');
         } finally {
@@ -64,6 +61,12 @@ export default function LoginPortal({ onLoginSuccess }) {
                             Silakan masuk untuk mengelola proyek & konten
                         </p>
                     </div>
+
+                    {notice && !error && (
+                        <p role="status" className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                            {notice}
+                        </p>
+                    )}
 
                     {/* Notifikasi Error */}
                     {error && (

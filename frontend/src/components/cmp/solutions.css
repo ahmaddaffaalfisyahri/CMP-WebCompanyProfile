@@ -1,0 +1,362 @@
+.cmp-site #solutions {
+  --service-blue: #010062;
+  --service-icon-size: clamp(52px, 5vw, 84px);
+  --service-arrow-size: clamp(44px, 4vw, 56px);
+  --service-gap: clamp(16px, 2.4vw, 40px);
+  --service-divider: 2px solid rgb(245 240 232 / .6);
+  --service-switch-duration: 300ms;
+  --service-entrance-duration: 820ms;
+  --service-stagger: 175ms;
+  --service-panel-ease: cubic-bezier(.32, .2, .2, 1);
+}
+
+.cmp-site #solutions .sectionhead {
+  display: block;
+  margin-bottom: clamp(20px, 2.15vw, 36px);
+}
+
+.cmp-site #solutions .eyebrow {
+  margin-bottom: clamp(10px, 1vw, 16px);
+}
+
+.cmp-site #solutions .sectionhead .lead {
+  max-width: 72ch;
+  margin-top: clamp(8px, .9vw, 14px);
+  color: var(--white);
+  line-height: 1.45;
+}
+
+.cmp-site .service-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(7rem, 1fr));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(245 240 232 / .4) transparent;
+  padding-block: 4px 8px;
+}
+
+.cmp-site .service-tab-item {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.cmp-site .service-tab {
+  display: grid;
+  grid-template-rows: var(--service-icon-size) 1fr;
+  justify-items: center;
+  align-items: start;
+  gap: clamp(7px, .75vw, 12px);
+  padding: 3px 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--white);
+  font-size: clamp(.8125rem, 1.2vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.23;
+  text-align: center;
+}
+
+.cmp-site #solutions :is(.service-tab, .service-panel, .service-arrow):focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: -2px;
+}
+
+.cmp-site .service-icon {
+  display: grid;
+  width: var(--service-icon-size);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gray);
+  color: var(--service-blue);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+
+.cmp-site .service-icon svg {
+  width: 54%;
+  height: 54%;
+  stroke-width: 2;
+}
+
+.cmp-site .service-tab-title {
+  position: relative;
+  width: fit-content;
+  max-width: min(100%, 16ch);
+  text-wrap: balance;
+}
+
+.cmp-site .service-tab-title::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--red);
+  opacity: 0;
+  scale: .75 1;
+  transition: opacity var(--service-switch-duration) var(--motion-ease),
+    scale var(--service-switch-duration) var(--motion-ease);
+}
+
+.cmp-site .service-tab[aria-selected="true"] .service-tab-title::after {
+  opacity: 1;
+  scale: 1;
+}
+
+.cmp-site .service-separator {
+  position: absolute;
+  z-index: 1;
+  top: calc(3px + var(--service-icon-size) / 2);
+  inset-inline-end: 0;
+  width: clamp(24px, 2.2vw, 28px);
+  translate: 50% -50%;
+  color: var(--white);
+  opacity: .78;
+  pointer-events: none;
+}
+
+.cmp-site .service-separator svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke-width: 2.8;
+}
+
+.cmp-site .service-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--service-arrow-size) minmax(0, 1fr) var(--service-arrow-size);
+  column-gap: clamp(8px, 1.6vw, 26px);
+  margin-top: clamp(18px, 2.1vw, 34px);
+}
+
+/* The overlapping panels share one grid track so the tallest copy reserves space. */
+.cmp-site .service-panel {
+  display: grid;
+  grid-area: 1 / 2;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--service-gap);
+  align-items: center;
+  border-radius: 6px;
+}
+
+.cmp-site .service-panel[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.cmp-site .service-photo {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: clamp(16px, 1.4vw, 24px);
+}
+
+.cmp-site .service-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cmp-site .service-panel[data-photo-layer="active"] .service-photo { z-index: 1; }
+
+/* Keep the outgoing photo in place under the crossfade. */
+.cmp-site .service-panel[data-photo-layer="previous"] .service-photo {
+  visibility: visible;
+  z-index: 0;
+}
+
+.cmp-site .service-panel-copy {
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  margin-block: clamp(6px, 1vw, 16px);
+  border-inline-start: var(--service-divider);
+  padding-inline-start: var(--service-gap);
+}
+
+.cmp-site .service-panel h3 {
+  color: var(--white);
+  font-size: clamp(1.375rem, 2.45vw, 2.75rem);
+}
+
+.cmp-site .service-panel p {
+  max-width: 54ch;
+  margin-top: clamp(8px, 1vw, 14px);
+  color: var(--white);
+  font-size: var(--wide-body, 1rem);
+  line-height: 1.55;
+}
+
+.cmp-site .service-arrow {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-self: center;
+  place-items: center;
+  width: var(--service-arrow-size);
+  height: var(--service-arrow-size);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--white);
+}
+
+.cmp-site .service-arrow svg {
+  width: 75%;
+  height: 75%;
+  stroke-width: 2.8;
+}
+
+.cmp-site .service-previous {
+  grid-area: 1 / 1;
+}
+
+.cmp-site .service-next {
+  grid-area: 1 / 3;
+}
+
+.cmp-site .service-arrow:disabled {
+  opacity: .48;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .cmp-site .service-tab:hover .service-icon { background-color: #fff; }
+}
+
+@media (max-width: 670px) {
+  .cmp-site .service-stage {
+    grid-template-rows: auto auto;
+    row-gap: 16px;
+  }
+
+  /* Line up the arrows with the photo and let the copy span the full width below. */
+  .cmp-site .service-panel {
+    grid-area: 1 / 1 / span 2 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: normal;
+  }
+
+  .cmp-site .service-photo {
+    grid-area: 1 / 2;
+    aspect-ratio: 8 / 5;
+  }
+
+  .cmp-site .service-panel-copy {
+    grid-area: 2 / 1 / auto / -1;
+    align-content: start;
+    margin: 0;
+    border-inline-start: 0;
+    border-block-start: var(--service-divider);
+    padding: 14px 0 0;
+  }
+}
+
+@keyframes cmp-service-enter {
+  from { opacity: 0; translate: 0 14px; }
+}
+
+@keyframes cmp-service-separator-enter {
+  from { opacity: 0; translate: 50% calc(-50% + 14px); }
+}
+
+@keyframes cmp-service-flow {
+  0%, 100% { transform: translateX(0); opacity: .78; }
+  10% { opacity: 1; }
+  24% { transform: translateX(4px); opacity: .78; }
+  42% { transform: translateX(0); }
+}
+
+@keyframes cmp-service-underline {
+  from { transform: scaleX(0); }
+}
+
+@keyframes cmp-service-copy-in {
+  from { opacity: 0; translate: 0 8px; }
+}
+
+@keyframes cmp-service-copy-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cmp-site #solutions .eyebrow { --service-order: 0; }
+  .cmp-site #solutions .sectionhead h2 { --service-order: 1; }
+  .cmp-site #solutions .sectionhead .lead { --service-order: 2; }
+  .cmp-site .service-tab { --service-order: calc(3 + 2 * var(--service-step-index)); }
+  .cmp-site .service-separator { --service-order: calc(4 + 2 * var(--service-step-index)); }
+  .cmp-site .service-stage { --service-order: 15; }
+
+  .cmp-site #solutions[data-service-entrance="pending"] :is(.sectionhead > *, .service-tab, .service-separator, .service-stage) {
+    opacity: 0;
+  }
+
+  .cmp-site #solutions[data-service-entrance="shown"] :is(.sectionhead > *, .service-tab, .service-stage) {
+    animation: cmp-service-enter var(--service-entrance-duration) var(--motion-reveal-ease)
+      calc(var(--service-order) * var(--service-stagger)) backwards;
+  }
+
+  .cmp-site #solutions[data-service-entrance="pending"] .service-tab-title::after {
+    transform: scaleX(0);
+  }
+
+  .cmp-site #solutions[data-service-entrance="shown"] .service-tab-title::after {
+    animation: cmp-service-underline var(--service-entrance-duration) var(--motion-reveal-ease)
+      calc(14 * var(--service-stagger)) backwards;
+  }
+
+  .cmp-site .service-tabs { --service-flow-play: paused; }
+  .cmp-site .service-tabs[data-visible="true"] { --service-flow-play: running; }
+  .cmp-site .service-tabs[data-visible="true"] .service-separator { will-change: transform, opacity; }
+
+  .cmp-site #solutions[data-service-entrance="shown"] .service-separator {
+    animation:
+      cmp-service-separator-enter var(--service-entrance-duration) var(--motion-reveal-ease)
+        calc(var(--service-order) * var(--service-stagger)) backwards,
+      cmp-service-flow 4.2s ease-in-out
+        calc(15 * var(--service-stagger) + var(--service-entrance-duration) + var(--service-step-index) * 260ms)
+        infinite var(--service-flow-play);
+  }
+
+  /* Keep keyboard focus visible even while an entrance delay is running. */
+  .cmp-site #solutions :is(h2, .service-tab):focus-visible,
+  .cmp-site #solutions .service-stage:has(:focus-visible) {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .cmp-site .service-stage[data-switching="true"] .service-panel[aria-hidden="false"] .service-photo {
+    animation: cmp-fade 820ms var(--service-panel-ease) both;
+  }
+
+  .cmp-site .service-panel[data-photo-layer="previous"] :is(h3, p) {
+    visibility: visible;
+    pointer-events: none;
+    user-select: none;
+    animation: cmp-service-copy-out 240ms ease-out both;
+  }
+
+  .cmp-site .service-stage[data-switching="true"] .service-panel[aria-hidden="false"] h3 {
+    animation: cmp-service-copy-in 640ms var(--service-panel-ease) 180ms both;
+  }
+
+  .cmp-site .service-stage[data-switching="true"] .service-panel[aria-hidden="false"] p {
+    animation: cmp-service-copy-in 650ms var(--service-panel-ease) 290ms both;
+  }
+
+  .cmp-site .service-arrow { transition: translate var(--service-switch-duration) var(--motion-ease); }
+
+  @media (hover: hover) {
+    .cmp-site .service-previous:hover:not(:disabled) { translate: -4px; }
+    .cmp-site .service-next:hover:not(:disabled) { translate: 4px; }
+  }
+}

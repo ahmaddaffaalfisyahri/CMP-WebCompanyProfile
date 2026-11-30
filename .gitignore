@@ -23,6 +23,7 @@ dist-ssr
 backend/.env
 /backend/data/appearance.json
 /backend/data/appearance.json.*.tmp
+/backend/data/messages.json.*.tmp
 
 # macOS system & AppleDouble files
 .DS_Store

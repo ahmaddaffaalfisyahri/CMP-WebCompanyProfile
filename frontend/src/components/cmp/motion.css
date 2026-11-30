@@ -75,7 +75,7 @@
 
 .cmp-site [data-reveal] {
   opacity: 0;
-  translate: 0 24px;
+  translate: 0 var(--reveal-distance, 24px);
   --reveal-transition:
     opacity var(--motion-reveal) var(--motion-reveal-ease) var(--reveal-delay, 0ms),
     translate var(--motion-reveal) var(--motion-reveal-ease) var(--reveal-delay, 0ms);
@@ -87,6 +87,12 @@
 }
 .cmp-site [data-reveal]:focus-within { transition-delay: 0ms; }
 .cmp-site .cmp-glance-list > li { --motion-reveal: 720ms; }
+.cmp-site #direction .direction[data-reveal] { --motion-reveal: 1300ms; }
+.cmp-site #direction :is(.vision, .mission)[data-reveal] {
+  --motion-reveal: 1100ms;
+  --reveal-distance: 12px;
+}
+.cmp-site :is(#direction, #solutions) [data-reveal="pending"] { transition: none; }
 
 .cmp-site .btn, .cmp-site .filter {
   transition: translate var(--motion-fast) var(--motion-ease), scale var(--motion-fast) var(--motion-ease),
@@ -101,55 +107,27 @@
 .cmp-site .form .small span { display: inline-block; }
 .cmp-site .contact-spinner { animation: cmp-spin 850ms linear infinite; }
 
-.cmp-site :is(.vision, .about-img) {
+.cmp-site .about-img {
   --card-hover-transition: transform var(--motion-card) var(--motion-ease), box-shadow var(--motion-card) var(--motion-ease);
   transition: var(--card-hover-transition);
 }
 .cmp-site .about-img[data-reveal] {
   transition: var(--reveal-transition), var(--card-hover-transition);
 }
-.cmp-site .mission[data-reveal] {
-  transition: var(--reveal-transition), var(--mission-hover-transition);
-}
-.cmp-site .direction :is(.vision, .mission)[data-reveal="shown"] {
-  animation: cmp-rise 740ms var(--motion-reveal-ease) var(--direction-delay, 0ms) both;
-}
-.cmp-site .vision:hover {
-  box-shadow: 0 10px 24px rgb(1 0 102 / .12), 0 2px var(--red);
-}
 .cmp-site .about-img:hover {
   box-shadow: var(--about-photo-glow), 0 10px 24px rgb(1 0 102 / .12);
+  transform: translateY(-4px);
 }
-.cmp-site :is(.vision, .about-img):hover { transform: translateY(-4px); }
-.cmp-site :is(.vision, .about-img) { overflow: hidden; }
-.cmp-site :is(.vision, .about-img) img {
+.cmp-site .about-img { overflow: hidden; }
+.cmp-site .about-img img {
   transition: scale var(--motion-card) var(--motion-ease);
 }
-.cmp-site :is(.vision, .about-img):hover img { scale: 1.04; }
+.cmp-site .about-img:hover img { scale: 1.04; }
 .cmp-site .project[data-reveal] {
   transition: var(--reveal-transition), var(--project-card-transition);
 }
 .cmp-site .project-photo img { transition: scale 250ms var(--motion-ease); }
 .cmp-site .project:hover .project-photo img { scale: 1.04; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .cmp-site .service {
-    --service-hover-transition: transform 250ms ease, box-shadow 250ms ease;
-    transition: var(--service-hover-transition);
-  }
-  .cmp-site .service[data-reveal] { transition: var(--reveal-transition), var(--service-hover-transition); }
-  .cmp-site .service:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 9px 20px rgb(8 6 92 / 12%);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .cmp-site .service[data-reveal] { --motion-reveal: 620ms; }
-  .cmp-site .service[data-reveal="pending"] {
-    translate: 0 18px;
-    transition: none;
-  }
-}
-
 .cmp-site .project-gallery[open] { animation: cmp-dialog-in var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[open]::backdrop { animation: cmp-fade var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[data-closing="true"] { animation: cmp-dialog-out var(--motion-dialog) var(--motion-ease) both; }
@@ -157,8 +135,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cmp-site [data-reveal] { opacity: 1; translate: none; }
-  .cmp-site :is(.btn, .vision, .mission, .about-img, .project):hover { transform: none; translate: none; }
-  .cmp-site :is(.header a, .vision, .about-img):hover img,
+  .cmp-site :is(.btn, .about-img, .project):hover { transform: none; translate: none; }
+  .cmp-site :is(.header a, .about-img):hover img,
   .cmp-site .project:hover .project-photo img { scale: 1; }
 }
 

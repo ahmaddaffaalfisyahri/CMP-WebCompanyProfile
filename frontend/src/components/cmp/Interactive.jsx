@@ -8,6 +8,7 @@ import { animatePageScroll, prefersReducedMotion } from '../../utils/scroll.js';
 
 // Enable only after the target API and its data have been verified as CMP-owned.
 const validImage = value => typeof value === 'string' && /^\/(?:cmp|uploads)\/[a-zA-Z0-9_.-]+$/.test(value);
+const projectsPerPage = 8;
 
 function useProjectSlides(images, paused = false) {
   const [requested, setPhoto] = useState(0);
@@ -209,8 +210,9 @@ export function Portfolio({ photos }) {
   const categories = ['All', ...new Set(projects.map(p => p.category))];
   const filtered = projects.filter(p => category === 'All' || p.category === category);
   const selectedIndex = selected ? filtered.findIndex(project => project.id === selected.id) : -1;
-  const pages = Math.ceil(filtered.length / 6);
+  const pages = Math.ceil(filtered.length / projectsPerPage);
   const currentPage = Math.min(page, pages || 1);
+  const pageStart = (currentPage - 1) * projectsPerPage;
 
   function goToPage(nextPage) {
     cancelPageScroll.current?.();
@@ -238,7 +240,7 @@ export function Portfolio({ photos }) {
   }
   return <section className="section" id="projects"><div className="wrap" ref={portfolioContent}><div className="sectionhead"><div><div className="eyebrow">Our work</div><h2>Proven Solutions.<br />Real Projects.</h2></div><p className="lead">Explore selected mechanical, electrical, automation and network projects.</p></div>
     <div className="filters" role="group" aria-label="Filter projects">{categories.map(item => <button key={item} className={`filter ${item === category ? 'active' : ''}`} aria-pressed={item === category} onClick={() => { cancelPageScroll.current?.(); setCategory(item); setPage(1); }}>{item}</button>)}</div>
-    <div className="projects" ref={projectGrid} tabIndex={-1}>{filtered.slice((currentPage - 1) * 6, currentPage * 6).map(project => <ProjectCard key={`${category}-${project.id}`} project={project} onOpen={setSelected} />)}</div>
+    <div className="projects" ref={projectGrid} tabIndex={-1}>{filtered.slice(pageStart, pageStart + projectsPerPage).map(project => <ProjectCard key={`${category}-${project.id}`} project={project} onOpen={setSelected} />)}</div>
     {!filtered.length && <p className="project-empty" role="status">No projects are available in this category yet.</p>}
     {pages > 1 && <nav className="pagination" aria-label="Project pages">{Array.from({ length: pages }, (_, i) => <button key={i} className={`filter ${currentPage === i + 1 ? 'active' : ''}`} aria-current={currentPage === i + 1 ? 'page' : undefined} onClick={() => goToPage(i + 1)}>{i + 1}</button>)}</nav>}
     {selected && <Gallery project={selected} previous={filtered[selectedIndex - 1]} next={selectedIndex < 0 ? undefined : filtered[selectedIndex + 1]} onSelect={setSelected} onClose={() => setSelected(null)} />}
