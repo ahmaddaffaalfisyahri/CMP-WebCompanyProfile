@@ -1,4 +1,4 @@
-export const API = import.meta.env.VITE_API_URL ;
+export const API = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || '/api';
 const apiOrigin = /^https?:\/\//i.test(API) ? new URL(API).origin : '';
 
 export function imageUrl(path) {

@@ -14,7 +14,7 @@ Website profil **PT Cipta Maju Persada** menampilkan layanan Mechanical, Electri
 
 - **Halaman publik** memperbarui tampilan Hero dan About Us, menampilkan Vision & Mission dengan latar foto konveyor dan empat misi, serta menyajikan Turn-Key Solutions sebagai **Interactive Process**. Enam tahap layanan bisa dipilih lewat tab atau tombol panah. Bagian **Our Work** menyediakan filter kategori, paginasi, dan galeri proyek.
 - **Admin Panel** memverifikasi sesi secara berkala dan menampilkan alasan saat pengguna perlu masuk kembali. Kotak Masuk kini punya tab **Riwayat** untuk melihat pesan yang diarsipkan.
-- **Konfigurasi** perlu menetapkan `VITE_API_URL` secara eksplisit. Isi juga variabel `DB_*` di `backend/.env` sesuai koneksi PostgreSQL yang digunakan.
+- **Konfigurasi** memakai `/api` sebagai URL bawaan. Tetapkan `VITE_API_URL` saat backend berada di origin yang berbeda, dan isi variabel `DB_*` di `backend/.env` sesuai koneksi PostgreSQL yang digunakan.
 
 ## Struktur proyek
 
@@ -63,14 +63,14 @@ cp -n frontend/.env.example frontend/.env.local
 
 Isi `backend/.env` berdasarkan [template backend](backend/.env.example). Gunakan `PORT=3001` agar sesuai dengan proxy Vite. Isi `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sesuai PostgreSQL yang dipakai. Untuk login awal, isi `ADMIN_USER` dan `ADMIN_PASSWORD`. Buat nilai `AUTH_SECRET` dengan `openssl rand -hex 32`. Simpan kredensial asli di file `.env` yang diabaikan Git.
 
-Setel `frontend/.env.local` dengan nilai berikut meskipun baris `VITE_API_URL` pada template masih berupa komentar.
+Contoh setelan lokal di `frontend/.env.local`. `VITE_API_URL` boleh dikosongkan untuk memakai `/api`.
 
 ```dotenv
 VITE_API_URL=/api
 VITE_CMP_API_ENABLED=false
 ```
 
-Isi `VITE_API_URL` tanpa garis miring di akhir. Dengan nilai `/api`, Vite meneruskan request `/api` dan `/uploads` ke Express di `localhost:3001`. Jika memakai port Express lain, sesuaikan target di `frontend/vite.config.js`. Restart Vite setelah mengganti environment lokal.
+Dengan nilai `/api`, Vite meneruskan request `/api` dan `/uploads` ke Express di `localhost:3001`. Jika memakai port Express lain, sesuaikan target di `frontend/vite.config.js`. Restart Vite setelah mengganti environment lokal.
 
 ### 2. Siapkan PostgreSQL
 
@@ -142,7 +142,7 @@ curl -fsS http://localhost:5173/api/settings/appearance
 
 ## Deploy ke VPS
 
-Contoh ini memakai Ubuntu/Debian dengan Nginx yang melayani website langsung. Jika VPS memakai panel atau proxy lain untuk SSL, gunakan pengaturan domain dan sertifikat dari layanan tersebut.
+Contoh ini memakai Ubuntu/Debian dengan Nginx yang melayani website langsung. Langkah konfigurasi subdomain API berlaku jika frontend dan API akan memakai domain terpisah. Untuk instalasi yang sudah meneruskan `/api/` dan `/uploads/` dari domain utama, gunakan konfigurasi satu domain pada langkah build. Jika VPS memakai panel atau proxy lain untuk SSL, gunakan pengaturan domain dan sertifikat dari layanan tersebut.
 
 ### 1. Perbarui checkout dan jalankan backend
 
@@ -215,13 +215,19 @@ curl -fsSI https://ciptamajupersada.com/
 
 ### 4. Build dan publikasikan frontend
 
-Jalankan build dari folder utama repositori. Vite memasukkan `VITE_API_URL` dan `VITE_CMP_API_ENABLED` ke bundle saat build. Ulangi build setiap kali nilainya berubah.
+Jalankan build dari folder utama repositori. Untuk domain utama dengan reverse proxy ke Express, gunakan `/api`. Tetapkan URL secara eksplisit pada perintah ini untuk menimpa setelan lama di file environment.
+
+```bash
+VITE_API_URL=/api npm run build
+```
+
+Untuk API pada subdomain yang sudah memiliki DNS dan HTTPS, gunakan URL lengkap yang berakhiran `/api`.
 
 ```bash
 VITE_API_URL=https://cmp-api.ciptamajupersada.com/api npm run build
 ```
 
-Tambahkan `VITE_CMP_API_ENABLED=true` pada perintah build untuk mengaktifkan portofolio dari database dan pengiriman formulir kontak setelah data API diverifikasi. Jika frontend dan API memakai domain yang sama, gunakan `VITE_API_URL=/api` dan teruskan `/api/` serta `/uploads/` ke Express melalui reverse proxy.
+Vite memasukkan `VITE_API_URL` dan `VITE_CMP_API_ENABLED` ke bundle saat build. Ulangi build setiap kali nilainya berubah. Tambahkan `VITE_CMP_API_ENABLED=true` pada perintah build untuk mengaktifkan portofolio dari database dan pengiriman formulir kontak setelah data API diverifikasi.
 
 Publikasikan isi `frontend/dist/` ke document root yang sudah dipakai website. Jika Nginx langsung memakai `frontend/dist/` sebagai root, hasil build sudah berada di lokasi tersebut. Pada server block website, gunakan `try_files $uri $uri/ /index.html;` di `location /` agar membuka `/admin` atau `/login` langsung juga bekerja. Verifikasi halaman utama, login admin, dan foto unggahan lewat browser.
 
