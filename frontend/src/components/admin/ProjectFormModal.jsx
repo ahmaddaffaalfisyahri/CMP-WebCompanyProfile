@@ -22,6 +22,8 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
     const [title, setTitle] = useState(initial?.title || '');
     const [category, setCategory] = useState(initial?.category || initial?.tag || '');
     const [description, setDescription] = useState(initial?.description || '');
+    const [client, setClient] = useState(initial?.client || '');
+    const [scope, setScope] = useState(Array.isArray(initial?.scope) ? initial.scope.join('\n') : '');
     const [images, setImages] = useState(initial?.images || []);
     const [uploading, setUploading] = useState(false);
     
@@ -82,8 +84,8 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
         }
     };
 
-    const removeImage = (url) => {
-        setImages(prev => prev.filter(i => i !== url));
+    const removeImage = (index) => {
+        setImages(prev => prev.filter((_, photoIndex) => photoIndex !== index));
     };
 
     const submit = (e) => {
@@ -101,6 +103,8 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
             category:    finalCategory,
             tag:         finalCategory,
             description,
+            client: client.trim() || null,
+            scope: scope.split(/\r?\n/).map(item => item.trim()).filter(Boolean),
             images,
         });
     };
@@ -135,7 +139,7 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
                                 {initial ? 'Edit Project' : 'Add New Project'}
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Masukkan rincian judul, kategori, deskripsi, dan foto proyek.
+                                Kelola informasi dan foto yang tampil di portofolio.
                             </p>
                         </div>
                         <button
@@ -234,15 +238,23 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
                             />
                         </div>
 
-                        {/* 4. Gambar Proyek: Edit, Pilih Ulang, Crop Ulang, & Dual Preview */}
+                        <label className="block text-sm font-semibold text-slate-700">
+                            Klien
+                            <input value={client} onChange={e => setClient(e.target.value)} maxLength={200}
+                                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" />
+                        </label>
+                        <label className="block text-sm font-semibold text-slate-700">
+                            Lingkup pekerjaan
+                            <span className="block text-xs font-normal text-slate-600">Tulis satu pekerjaan per baris.</span>
+                            <textarea value={scope} onChange={e => setScope(e.target.value)} rows={4}
+                                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" />
+                        </label>
+
                         <div>
                             <div className="flex items-center justify-between mb-2">
                                 <label className="block text-sm font-semibold text-slate-700">
                                     Gambar Proyek ({images.length})
                                 </label>
-                                <span className="text-[11px] text-cmp-blue font-medium">
-                                    * Dilengkapi Dual Preview (Card Luar & Dialog Dalam)
-                                </span>
                             </div>
 
                             <button
@@ -268,31 +280,40 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
                             {images.length > 0 && (
                                 <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
                                     {images.map((url, i) => (
-                                        <div key={i} className="group relative aspect-[16/10] rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-sm">
-                                            <img src={imageUrl(url, true)} alt={`Preview ${i}`} className="h-full w-full object-cover" />
-                                            
-                                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition backdrop-blur-xs">
+                                        <div key={i} className="overflow-hidden rounded-lg border border-slate-200">
+                                            <img src={imageUrl(url, true)} alt={`Foto ${i + 1}`} className="aspect-[16/10] w-full object-cover" />
+                                            <div className="flex flex-wrap items-center gap-0.5 p-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={uploading}
+                                                    onClick={() => { setReplaceIndex(i); fileRef.current.click(); }}
+                                                    className="rounded-md p-1.5 text-cmp-navy hover:bg-cmp-blue-soft"
+                                                    title="Ganti foto"
+                                                    aria-label={`Ganti foto ${i + 1}`}
+                                                ><Upload size={15} /></button>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRecropExisting(url, i)}
-                                                    className="p-2 rounded-lg bg-cmp-blue text-white hover:bg-cmp-navy transition shadow cursor-pointer"
-                                                    title="Crop ulang / sesuaikan posisi foto ini"
+                                                    disabled={uploading}
+                                                    className="rounded-md p-1.5 text-cmp-navy hover:bg-cmp-blue-soft"
+                                                    title="Crop ulang"
+                                                    aria-label={`Crop foto ${i + 1}`}
                                                 >
                                                     <Crop size={16} />
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => removeImage(url)}
-                                                    className="p-2 rounded-lg bg-red-500 text-white hover:bg-red-600 transition shadow cursor-pointer"
-                                                    title="Hapus foto ini"
+                                                    onClick={() => removeImage(i)}
+                                                    disabled={uploading}
+                                                    className="rounded-md p-1.5 text-rose-700 hover:bg-rose-50"
+                                                    title="Hapus foto"
+                                                    aria-label={`Hapus foto ${i + 1}`}
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
                                             </div>
 
-                                            <span className="absolute bottom-1.5 left-1.5 bg-black/70 text-white text-[9px] px-2 py-0.5 rounded backdrop-blur">
-                                                Foto {i + 1}
-                                            </span>
+                                            {i === 0 && <span className="block px-2 pb-1 text-xs text-slate-600">Foto utama</span>}
                                         </div>
                                     ))}
                                 </div>

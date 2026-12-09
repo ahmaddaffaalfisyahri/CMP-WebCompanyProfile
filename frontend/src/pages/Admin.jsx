@@ -19,12 +19,12 @@ import Toast from '../components/admin/Toast';
 
 function ProjectsTable({ projects, onEdit, onDelete }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="rounded-lg border border-slate-200 bg-white">
             <table className="w-full table-fixed text-left text-sm">
-                <thead className="border-b border-slate-200 bg-cmp-blue-soft text-xs font-bold uppercase tracking-wide text-cmp-navy">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-700">
                     <tr>
-                        <th scope="col" className="rounded-tl-2xl px-3 py-3 sm:px-5">Proyek</th>
-                        <th scope="col" className="w-20 rounded-tr-2xl px-3 py-3 text-right sm:w-40 sm:px-5">Aksi</th>
+                        <th scope="col" className="rounded-tl-lg px-3 py-3 sm:px-5">Proyek</th>
+                        <th scope="col" className="w-20 rounded-tr-lg px-3 py-3 text-right sm:w-40 sm:px-5">Aksi</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -77,7 +77,7 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
     );
 }
 
-const navigationAction = 'relative inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/25 px-3 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white!';
+const navigationAction = 'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100';
 
 export default function Admin() {
     const { checking, session, notice, start, update, logout } = useAdminSession();
@@ -153,13 +153,16 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                 headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                 body:    JSON.stringify(form),
             });
-            if (!res.ok) throw new Error();
+            if (!res.ok) {
+                const data = await res.json().catch(() => null);
+                throw new Error(data?.error || 'Gagal menyimpan proyek');
+            }
             notify(editing ? 'Proyek berhasil diperbarui!' : 'Proyek berhasil ditambahkan!');
             setFormOpen(false);
             setEditing(null);
             reloadProjects();
-        } catch {
-            notify('Gagal menyimpan proyek', 'error');
+        } catch (error) {
+            notify(error.message, 'error');
         }
         setSaving(false);
     };
@@ -181,12 +184,12 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     };
 
     return (
-        <div className="cmp-admin min-h-screen bg-slate-100 font-sans text-slate-800">
+        <div className="cmp-admin min-h-screen bg-slate-50 font-sans text-slate-800">
             {/* Top Navigation Bar */}
-            <header className="sticky top-0 z-40 border-b border-indigo-900 bg-cmp-navy text-white shadow-sm">
-                <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-7 lg:px-12">
+            <header className="border-b border-slate-200 bg-white">
+                <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-7 lg:px-12">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-white p-1.5">
+                        <div className="flex h-9 w-12 shrink-0 items-center justify-center">
                             <img src={cmpLogo} alt="CMP" className="h-full w-full object-contain" />
                         </div>
                         <p className="text-lg font-bold tracking-tight">Panel Admin</p>
@@ -202,7 +205,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                             <Mail size={16} aria-hidden="true" />
                             <span>Pesan Masuk</span>
                             {unreadCount > 0 && (
-                                <span className="rounded-full bg-white px-1.5 py-0.5 text-xs font-bold text-cmp-navy">
+                                <span className="rounded-full bg-cmp-blue-soft px-1.5 py-0.5 text-xs font-bold text-cmp-navy">
                                     {unreadCount}
                                 </span>
                             )}
@@ -215,7 +218,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                             title="Atur konten, kontak, dan foto website"
                         >
                             <Sliders size={16} aria-hidden="true" />
-                            <span>Pengaturan Web</span>
+                            <span>Konten Website</span>
                         </button>
 
                         {/* Tombol Pengaturan Akun */}

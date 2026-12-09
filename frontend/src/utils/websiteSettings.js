@@ -3,46 +3,6 @@ import content from '../components/cmp/content.json';
 
 export const publicApiEnabled = import.meta.env.VITE_CMP_API_ENABLED === 'true';
 
-export const defaultWebsiteText = {
-  heroTitle: 'Engineering\nfor Better\nPerformance.',
-  heroDescription: 'Integrated Mechanical, Electrical & Automation solutions from planning and engineering to installation, commissioning and maintenance.',
-  establishedYear: 2020,
-  disciplineCount: 3,
-  projectSolutions: 'End-to-End',
-  address: 'Komplek Grogol Permai Blok D4/D5, Jl. Dr. Latumenten, Grogol Petamburan, Jelambar.',
-  phone: '+62 21-540-1398',
-  email: 'info@ciptamajupersada.com',
-  mapsUrl: 'https://maps.app.goo.gl/eYFtcd3PDqLzWXcK6',
-};
-
-// Reference crop frames match the public layout at 1440 px and 390 px.
-const mobileHeroRatio = 7 / 15;
-
-export const sectionPhotoGroups = [
-  {
-    title: 'Beranda',
-    photos: [
-      {
-        slot: 'heroMain', label: 'Foto utama', original: '/cmp/hero-engineering.png',
-        cropFrames: { desktop: 10 / 7, mobile: 3 / 2 },
-      },
-      { slot: 'heroTop', label: 'Foto kanan atas', original: '/cmp/884.jpg', cropFrames: { desktop: 1, mobile: mobileHeroRatio } },
-      { slot: 'heroBottom', label: 'Foto kanan bawah', original: '/cmp/887.jpg', cropFrames: { desktop: 1, mobile: mobileHeroRatio } },
-    ],
-  },
-  {
-    title: 'About Us dan Vision & Mission',
-    photos: [
-      { slot: 'aboutTeam', label: 'Foto tim CMP', original: '/cmp/1127.jpg', cropFrames: { desktop: 16 / 11, mobile: 15 / 11 } },
-      { slot: 'vision', label: 'Foto latar Vision & Mission', original: '/cmp/vision-conveyor.webp', cropFrames: { desktop: 16 / 10, mobile: 4 / 3 } },
-    ],
-  },
-];
-
-export const originalSectionPhotos = Object.fromEntries(
-  sectionPhotoGroups.flatMap(group => group.photos.map(photo => [photo.slot, photo.original])),
-);
-
 export function projectPhotoSlot(projectId, index) {
   return `${projectId}-${index}`;
 }

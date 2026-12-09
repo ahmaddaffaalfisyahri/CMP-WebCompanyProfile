@@ -94,7 +94,7 @@ function ProjectCard({ project, onOpen }) {
   );
 }
 
-function Gallery({ project, previous, next, onSelect, onClose }) {
+function Gallery({ project, previous, next, onSelect, onClose, scopeLabel }) {
   const [dialog, dismiss] = useMotionDismiss(onClose);
   const count = project.images.length;
   const { active: activePhoto, previous: previousPhoto, setPhoto, step } = useProjectSlides(project.images);
@@ -170,7 +170,7 @@ function Gallery({ project, previous, next, onSelect, onClose }) {
         <p>{project.description}</p>
         {project.scope?.length > 0 && (
           <>
-            <h4>Scope of work</h4>
+            <h4>{scopeLabel}</h4>
             <ul>{project.scope.map(item => <li key={item}>{item}</li>)}</ul>
           </>
         )}
@@ -185,7 +185,7 @@ function Gallery({ project, previous, next, onSelect, onClose }) {
   );
 }
 
-export function Portfolio({ photos }) {
+export function Portfolio({ photos, text }) {
   const [apiProjects, setApiProjects] = useState(null);
   const [category, setCategory] = useState('All');
   const [page, setPage] = useState(1);
@@ -238,12 +238,12 @@ export function Portfolio({ photos }) {
 
     cancelPageScroll.current = animatePageScroll(targetY, 590, showPage);
   }
-  return <section className="section" id="projects"><div className="wrap" ref={portfolioContent}><div className="sectionhead"><div><div className="eyebrow">Our work</div><h2>Proven Solutions.<br />Real Projects.</h2></div><p className="lead">Explore selected mechanical, electrical, automation and network projects.</p></div>
+  return <section className="section" id="projects"><div className="wrap" ref={portfolioContent}><div className="sectionhead"><div><div className="eyebrow">{text.portfolioEyebrow}</div><h2 className="editable-lines">{text.portfolioTitle}</h2></div><p className="lead">{text.portfolioDescription}</p></div>
     <div className="filters" role="group" aria-label="Filter projects">{categories.map(item => <button key={item} className={`filter ${item === category ? 'active' : ''}`} aria-pressed={item === category} onClick={() => { cancelPageScroll.current?.(); setCategory(item); setPage(1); }}>{item}</button>)}</div>
     <div className="projects" ref={projectGrid} tabIndex={-1}>{filtered.slice(pageStart, pageStart + projectsPerPage).map(project => <ProjectCard key={`${category}-${project.id}`} project={project} onOpen={setSelected} />)}</div>
     {!filtered.length && <p className="project-empty" role="status">No projects are available in this category yet.</p>}
     {pages > 1 && <nav className="pagination" aria-label="Project pages">{Array.from({ length: pages }, (_, i) => <button key={i} className={`filter ${currentPage === i + 1 ? 'active' : ''}`} aria-current={currentPage === i + 1 ? 'page' : undefined} onClick={() => goToPage(i + 1)}>{i + 1}</button>)}</nav>}
-    {selected && <Gallery project={selected} previous={filtered[selectedIndex - 1]} next={selectedIndex < 0 ? undefined : filtered[selectedIndex + 1]} onSelect={setSelected} onClose={() => setSelected(null)} />}
+    {selected && <Gallery scopeLabel={text.projectScopeLabel} project={selected} previous={filtered[selectedIndex - 1]} next={selectedIndex < 0 ? undefined : filtered[selectedIndex + 1]} onSelect={setSelected} onClose={() => setSelected(null)} />}
   </div></section>;
 }
 
@@ -264,22 +264,22 @@ export function Contact({ contact }) {
       setStatus('success'); form.reset();
     } catch { setStatus('error'); }
   }
-  return <section className="section contact" id="contact"><div className="wrap contact-grid"><div><div className="eyebrow">Contact us</div><h2>Let’s Build<br />What’s Next.</h2><p className="lead">Get in touch with CMP for your next engineering project.</p><div className="contact-list">
+  return <section className="section contact" id="contact"><div className="wrap contact-grid"><div><div className="eyebrow">{contact.contactEyebrow}</div><h2 className="editable-lines">{contact.contactTitle}</h2><p className="lead">{contact.contactDescription}</p><div className="contact-list">
     <div className="contact-row">
       <MapPin aria-hidden="true" />
       <div>
-        <strong>Office</strong>
+        <strong>{contact.officeLabel}</strong>
         <p>{contact.address}</p>
         <a href={contact.mapsUrl} target="_blank" rel="noopener noreferrer" className="maps-link">
           <MapPin aria-hidden="true" />
-          <span>Open in Google Maps</span>
+          <span>{contact.mapsLabel}</span>
           <ExternalLink aria-hidden="true" />
         </a>
       </div>
     </div>
-    <div className="contact-row"><Phone /><div><strong>Phone</strong><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></div></div>
-    <div className="contact-row"><Mail /><div><strong>Email</strong><a href={`mailto:${contact.email}`}>{contact.email}</a></div></div>
-  </div></div><form className="form" onSubmit={submit}><h3>Send Us a Message.</h3><label htmlFor="name">Your name</label><input id="name" name="name" autoComplete="name" placeholder="Full name" required maxLength={120} /><label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /><label htmlFor="message">Your message</label><textarea id="message" name="message" placeholder="Tell us about your project" required maxLength={5000} /><button className="btn" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="contact-spinner" size={16} aria-hidden="true" />Sending…</> : status === 'success' ? 'Send Another Message' : 'Send Message'}</button>
+    <div className="contact-row"><Phone /><div><strong>{contact.phoneLabel}</strong><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></div></div>
+    <div className="contact-row"><Mail /><div><strong>{contact.emailLabel}</strong><a href={`mailto:${contact.email}`}>{contact.email}</a></div></div>
+  </div></div><form className="form" onSubmit={submit}><h3>{contact.contactFormTitle}</h3><label htmlFor="name">{contact.contactNameLabel}</label><input id="name" name="name" autoComplete="name" placeholder="Full name" required maxLength={120} /><label htmlFor="email">{contact.contactEmailLabel}</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /><label htmlFor="message">{contact.contactMessageLabel}</label><textarea id="message" name="message" placeholder="Tell us about your project" required maxLength={5000} /><button className="btn" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="contact-spinner" size={16} aria-hidden="true" />Sending…</> : status === 'success' ? 'Send Another Message' : contact.contactSubmitLabel}</button>
     <p className="small" role="status"><span key={status}>{({ success: 'Thank you. Your message has been received.', error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
   </form></div></section>;
 }

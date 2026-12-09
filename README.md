@@ -88,6 +88,8 @@ CREATE TABLE IF NOT EXISTS public.projects (
     description TEXT,
     tag VARCHAR(100),
     images JSONB DEFAULT '[]'::jsonb,
+    client TEXT,
+    scope JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -116,6 +118,7 @@ Website publik tersedia di `http://localhost:5173/` dan Admin Panel di `http://l
 - **Pengaturan Web → Foto halaman** memakai slot **Foto utama** untuk Hero, **Foto tim CMP** untuk About Us, dan **Foto latar Vision & Mission** untuk latar bagian tersebut. Foto latar bawaannya ada di `frontend/public/cmp/vision-conveyor.webp`. Slot kanan atas dan kanan bawah masih tersedia untuk konfigurasi galeri Hero lama. **Ganti foto** membuka editor foto baru. **Crop / Zoom** membuka foto yang sedang dipakai. Terapkan hasil crop, lalu klik **Simpan Pengaturan**.
 - **Pesan Masuk** menampilkan pesan berstatus **Baru** atau **Sudah Dihubungi**. Penghitung di Admin Panel menunjukkan jumlah pesan **Baru** yang masih ada di Kotak Masuk. Klik **Hapus** dan konfirmasi untuk memindahkan pesan ke **Riwayat**. Pesan aktif dan arsip tersimpan di `backend/data/messages.json`.
 - **Akun** mengubah kredensial admin di PostgreSQL. Menyimpan perubahan memerlukan password saat ini dan mengakhiri sesi admin lain.
+- **Konten Website** menerbitkan teks dan foto per bagian halaman. Gunakan **Portofolio Proyek** untuk mengubah detail dan foto setiap proyek.
 - Pengaturan tampilan disimpan di `backend/data/appearance.json`. Pengaturan lama ada di `backend/data/settings.json`. Simpan cadangan database, folder data, dan unggahan saat pindah server.
 
 ### Sesi admin
@@ -163,6 +166,8 @@ Pertahankan `backend/.env` yang sudah dipakai VPS. Cocokkan `PORT`, `DB_HOST`, `
 Restore cadangan PostgreSQL dan salin unggahan secara terpisah jika datanya masih ada di Mac. Pertahankan `backend/data/` dan `backend/uploads/` antar-deploy serta beri proses Node izin tulis untuk menyimpan pengaturan dan pesan. Jika PostgreSQL di VPS baru dibuat dan belum punya tabel, ikuti bagian [Siapkan PostgreSQL](#2-siapkan-postgresql).
 
 Dari root repo, jalankan `npm --prefix backend run migrate:admin` dan `npm --prefix backend run migrate:images` sebelum restart backend. Migrasi gambar mengimpor foto dari `backend/uploads`, `frontend/public`, dan `frontend/src/assets` ke tabel `image_assets` di PostgreSQL. Impor dapat dijalankan ulang dan mempertahankan URL yang sudah disimpan pada proyek. Cadangan PostgreSQL setelah migrasi mencakup byte gambar dan unggahan baru.
+
+Untuk database proyek yang sudah ada, jalankan `npm --prefix backend run migrate:project-details` agar kolom klien dan lingkup pekerjaan tersedia untuk editor.
 
 Restart proses Node melalui pengelola yang sudah digunakan. Untuk PM2, lihat nama di `pm2 list`, lalu gunakan `pm2 restart NAMA_PROSES --update-env`. Jika PM2 sudah terpasang dan layanan ini belum dibuat, jalankan `pm2 start server.js --name cmp-api` dari folder `backend` agar `dotenv` membaca file yang benar. Untuk systemd, restart unit backend yang sudah ada.
 

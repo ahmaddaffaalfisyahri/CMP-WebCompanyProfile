@@ -4,8 +4,27 @@ const { createHash, randomUUID } = require('node:crypto');
 const { uploadState } = require('../imageAssets');
 
 const FILE = path.join(__dirname, '..', 'data', 'appearance.json');
-const sectionPhotos = new Set(['heroMain', 'heroTop', 'heroBottom', 'aboutTeam', 'vision']);
+const serviceIds = ['design', 'procurement', 'manufacture', 'erection', 'software', 'troubleshooting'];
+const sectionPhotos = new Set(['heroMain', 'heroTop', 'heroBottom', 'aboutTeam', 'vision', 'logo',
+    ...serviceIds.map(id => `service_${id}`)]);
+const headlineFields = [
+    'heroEyebrow', 'heroAction', 'heroPhotoAlt', 'aboutEyebrow', 'aboutPhotoAlt', 'establishedLabel', 'establishedNote', 'disciplineLabel', 'disciplineNote',
+    'projectSolutionsLabel', 'projectSolutionsNote', 'directionEyebrow', 'visionTitle', 'servicesEyebrow', 'servicesTitle',
+    'portfolioEyebrow', 'projectScopeLabel', 'contactEyebrow', 'officeLabel', 'phoneLabel', 'emailLabel', 'mapsLabel',
+    'contactFormTitle', 'contactNameLabel', 'contactEmailLabel', 'contactMessageLabel', 'contactSubmitLabel',
+    'navHome', 'navAbout', 'navServices', 'navProjects', 'navContact', 'logoAlt', 'footerName', 'footerDescription',
+    'footerExplore', 'footerDirection', 'footerServices', 'footerProjects', 'footerContact', 'footerCallToAction', 'footerSlogan',
+    'mission1Title', 'mission2Title', 'mission3Title', 'mission4Title', ...serviceIds.map(id => `service_${id}_title`),
+];
+const bodyFields = [
+    'aboutTitle', 'aboutIntro', 'aboutDetails', 'directionTitle', 'visionDescription', 'servicesDescription',
+    'portfolioTitle', 'portfolioDescription', 'contactTitle', 'contactDescription',
+    'mission1Description', 'mission2Description', 'mission3Description', 'mission4Description',
+    ...serviceIds.map(id => `service_${id}_description`),
+];
 const textLimits = {
+    ...Object.fromEntries(headlineFields.map(name => [name, 120])),
+    ...Object.fromEntries(bodyFields.map(name => [name, 800])),
     heroTitle: 120,
     heroDescription: 450,
     projectSolutions: 36,

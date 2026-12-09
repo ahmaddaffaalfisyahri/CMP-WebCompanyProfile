@@ -1,38 +1,12 @@
 // Content transcribed from the supplied prototype; pending official PDF verification.
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment } from 'react';
 import { ChevronDown, Layers, Settings, Target, TrendingUp } from 'lucide-react';
 import { useCountUp, useInView } from '../../hooks/useInView.js';
-import { imageUrl } from '../../utils/api.js';
-import { defaultWebsiteText, originalSectionPhotos, readAppearance, readLegacyContact } from '../../utils/websiteSettings.js';
+import WebsitePhoto from './WebsitePhoto.jsx';
 import { Portfolio, Contact } from './Interactive.jsx';
 import Solutions from './Solutions.jsx';
 
-const missions = [
-  {
-    number: '01',
-    icon: Layers,
-    title: 'Integrated Solutions',
-    description: 'Provide efficient electromechanical solutions through modern technology and best engineering design practices.',
-  },
-  {
-    number: '02',
-    icon: Settings,
-    title: 'Professional Services',
-    description: 'Deliver quality M&E engineering, project management, services and maintenance.',
-  },
-  {
-    number: '03',
-    icon: TrendingUp,
-    title: 'Customer Value',
-    description: 'Enhance productivity and add value through innovative, results-oriented approaches.',
-  },
-  {
-    number: '04',
-    icon: Target,
-    title: 'Project Success',
-    description: 'Support industrial projects through quality and customer satisfaction.',
-  },
-];
+const missionIcons = [Layers, Settings, TrendingUp, Target];
 
 function MissionRow({ number, title, description, icon: Icon }) {
   return (
@@ -45,17 +19,6 @@ function MissionRow({ number, title, description, icon: Icon }) {
       </div>
     </li>
   );
-}
-
-function SitePhoto({ slot, photos, ...attributes }) {
-  const original = originalSectionPhotos[slot];
-  return <img
-    {...attributes}
-    src={imageUrl(photos[slot] || original)}
-    onError={event => {
-      if (event.currentTarget.getAttribute('src') !== original) event.currentTarget.src = original;
-    }}
-  />;
 }
 
 function CompanyFacts({ text }) {
@@ -72,40 +35,28 @@ function CompanyFacts({ text }) {
             <span className="sr-only">{text.establishedYear}</span>
             <span aria-hidden="true">{animate ? established : text.establishedYear}</span>
           </strong>
-          <span className="cmp-glance-label">Established</span>
-          <p>Our beginning</p>
+          <span className="cmp-glance-label">{text.establishedLabel}</span>
+          <p>{text.establishedNote}</p>
         </li>
         <li>
           <strong className="cmp-glance-value">
             <span className="sr-only">{String(text.disciplineCount).padStart(2, '0')}</span>
             <span aria-hidden="true">{String(animate ? disciplines : text.disciplineCount).padStart(2, '0')}</span>
           </strong>
-          <span className="cmp-glance-label">Core Disciplines</span>
-          <p>Mechanical · Electrical · Automation</p>
+          <span className="cmp-glance-label">{text.disciplineLabel}</span>
+          <p>{text.disciplineNote}</p>
         </li>
         <li>
           <strong className="cmp-glance-value">{text.projectSolutions}</strong>
-          <span className="cmp-glance-label">Project Solutions</span>
-          <p>Design to maintenance</p>
+          <span className="cmp-glance-label">{text.projectSolutionsLabel}</span>
+          <p>{text.projectSolutionsNote}</p>
         </li>
       </ul>
     </div>
   );
 }
 
-export default function Sections({ onSectionNavigation }) {
-  const [appearance, setAppearance] = useState({ text: {}, photos: {} });
-  const [legacyContact, setLegacyContact] = useState({});
-
-  useEffect(() => {
-    const controller = new AbortController();
-    readAppearance(controller.signal).then(setAppearance).catch(() => {});
-    readLegacyContact(controller.signal).then(setLegacyContact).catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  const text = { ...defaultWebsiteText, ...legacyContact, ...appearance.text };
-  const { photos } = appearance;
+export default function Sections({ onSectionNavigation, text, photos }) {
   const heroLines = text.heroTitle
     .replace(/^([^\r\n]+?)[ \t]+(and)\r?\n([^\r\n]+)$/i, '$1\n$2\n$3')
     .split(/\r?\n/);
@@ -113,14 +64,14 @@ export default function Sections({ onSectionNavigation }) {
 
   return <main id="main"><div className="hero-intro"><section className="hero" id="home">
     <div className="hero-photo">
-      <SitePhoto slot="heroMain" photos={photos} alt="CMP technicians inspecting an industrial electrical panel" fetchPriority="high" />
+      <WebsitePhoto slot="heroMain" photos={photos} alt={text.heroPhotoAlt} fetchPriority="high" />
     </div>
     <div className="wrap">
       <div className="hero-copy">
-        <div className="eyebrow">PT Cipta Maju Persada</div>
+        <div className="eyebrow">{text.heroEyebrow}</div>
         <h1>{heroLines.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{line}</Fragment>)}</h1>
         <p>{heroDescription}</p>
-        <a className="btn hero-cta" href="#solutions">Explore Our Services</a>
+        <a className="btn hero-cta" href="#solutions">{text.heroAction}</a>
       </div>
     </div>
     <a className="hero-scroll" href="#about" aria-label="Scroll to About Us" onClick={onSectionNavigation}>
@@ -131,15 +82,15 @@ export default function Sections({ onSectionNavigation }) {
 <section className="section" id="about">
   <div className="wrap split">
     <div>
-      <div className="eyebrow">About us</div>
-      <h2>More Than Engineering.<br />A Partner in Progress.</h2>
-      <p className="lead">Since its inception in {text.establishedYear}, CMP has played an active role in the development, engineering and implementation of Mechanical, Electrical and Automation systems. We deliver professional, effective and value-added services tailored to each project.</p>
-      <p className="lead">We bring these disciplines together from design and procurement through installation and commissioning. We work with clients to account for site conditions and operating requirements, and provide maintenance support once systems are in service.</p>
+      <div className="eyebrow">{text.aboutEyebrow}</div>
+      <h2 className="editable-lines">{text.aboutTitle}</h2>
+      <p className="lead">{text.aboutIntro.replaceAll('{year}', text.establishedYear)}</p>
+      <p className="lead">{text.aboutDetails}</p>
       <CompanyFacts text={text} />
     </div>
     <div className="about-img">
       <div className="about-img-inner">
-        <SitePhoto slot="aboutTeam" photos={photos} alt="CMP team at a project site" />
+        <WebsitePhoto slot="aboutTeam" photos={photos} alt={text.aboutPhotoAlt} />
       </div>
     </div>
   </div>
@@ -148,28 +99,31 @@ export default function Sections({ onSectionNavigation }) {
 <div className="section-flow">
 <section className="section" id="direction">
   <div className="direction-photo" aria-hidden="true">
-    <SitePhoto slot="vision" photos={photos} alt="" loading="lazy" decoding="async" />
+    <WebsitePhoto slot="vision" photos={photos} alt="" loading="lazy" decoding="async" />
   </div>
   <div className="wrap split">
     <div className="sectionhead direction-intro">
       <div>
-        <div className="eyebrow">Our direction</div>
-        <h2>Vision &amp;<br />Mission</h2>
+        <div className="eyebrow">{text.directionEyebrow}</div>
+        <h2 className="editable-lines">{text.directionTitle}</h2>
       </div>
     </div>
     <div className="direction">
       <article className="vision">
-        <h3>Our Vision</h3>
-        <p>To be a trusted Mechanical & Electrical company in Indonesia, delivering innovative, efficient and high-value electromechanical solutions and growing alongside our customers across industrial sectors.</p>
+        <h3>{text.visionTitle}</h3>
+        <p>{text.visionDescription}</p>
       </article>
       <ol className="missions" aria-label="Our missions">
-        {missions.map(mission => <MissionRow key={mission.number} {...mission} />)}
+        {missionIcons.map((icon, index) => {
+          const key = `mission${index + 1}`;
+          return <MissionRow key={key} icon={icon} number={String(index + 1).padStart(2, '0')} title={text[key + 'Title']} description={text[key + 'Description']} />;
+        })}
       </ol>
     </div>
   </div>
 </section>
-<Solutions />
-<Portfolio photos={photos} />
+<Solutions text={text} photos={photos} />
+<Portfolio text={text} photos={photos} />
 </div>
 
 <Contact contact={text} /></main>; }

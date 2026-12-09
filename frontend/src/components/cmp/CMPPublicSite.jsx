@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import Sections from './Sections';
-import content from './content.json';
-import cmpLogo from '../../assets/CMP_Logo_Transparant.png';
 import { animatePageScroll, jumpToScrollPosition } from '../../utils/scroll.js';
-content.assets.logo = cmpLogo;
+import { defaultWebsiteText } from '../../utils/websiteContent.js';
+import { readAppearance, readLegacyContact } from '../../utils/websiteSettings.js';
+import WebsitePhoto from './WebsitePhoto.jsx';
 import './prototype.css';
 import './refinements.css';
 import './motion.css';
 import './hero.css';
-const links = [['home', 'Home'], ['about', 'About Us'], ['solutions', 'Services'], ['projects', 'Portfolio']];
+const links = [['home', 'navHome'], ['about', 'navAbout'], ['solutions', 'navServices'], ['projects', 'navProjects']];
 const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
 
 function viewportCenter(header) {
@@ -45,6 +45,17 @@ export default function CMPPublicSite() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const homeHref = location.pathname + location.search;
+  const [appearance, setAppearance] = useState({ text: {}, photos: {} });
+  const [legacyContact, setLegacyContact] = useState({});
+  const text = { ...defaultWebsiteText, ...legacyContact, ...appearance.text };
+  const { photos } = appearance;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    readAppearance(controller.signal).then(setAppearance).catch(() => {});
+    readLegacyContact(controller.signal).then(setLegacyContact).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   function handleSectionNavigation(event) {
     const link = event.target.closest('a[data-home-link], a[href^="#"]');
@@ -181,7 +192,7 @@ export default function CMPPublicSite() {
   }, []);
   return <div className="cmp-site" ref={site}><a className="skip" href="#main">Skip to content</a><header className="header" ref={header} onClick={handleSectionNavigation}>
     <div className="wrap nav">
-      <a href={homeHref} data-home-link="" aria-label="CMP home"><img className="logo" src={content.assets.logo} alt="CMP Cipta Maju Persada" /></a>
+      <a href={homeHref} data-home-link="" aria-label="CMP home"><WebsitePhoto className="logo" slot="logo" photos={photos} alt={text.logoAlt} /></a>
       <button ref={menu} className="menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
         <Menu className="menu-bars" aria-hidden="true" />
         <X className="menu-close" aria-hidden="true" />
@@ -198,12 +209,33 @@ export default function CMPPublicSite() {
         }}
       >
         <div className="menu-items">
-          {links.map(([id, label]) => (
-            <a key={id} href={id === 'home' ? homeHref : `#${id}`} data-home-link={id === 'home' ? '' : undefined} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>
+          {links.map(([id, labelKey]) => (
+            <a key={id} href={id === 'home' ? homeHref : `#${id}`} data-home-link={id === 'home' ? '' : undefined} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{text[labelKey]}</a>
           ))}
-          <a href="#contact" className="btn" aria-current={active === 'contact' ? 'location' : undefined}>Contact Us</a>
+          <a href="#contact" className="btn" aria-current={active === 'contact' ? 'location' : undefined}>{text.navContact}</a>
         </div>
       </nav>
     </div>
-  </header><Sections onSectionNavigation={handleSectionNavigation} /><footer className="footer"><div className="wrap"><div className="footgrid"><div><img className="logo" src={content.assets.logo} alt="CMP logo" /><p className="footer-description">PT Cipta Maju Persada<br />Mechanical, Electrical & Automation.</p></div><div><h3>Explore CMP</h3><nav><a href="#about">About Us</a><a href="#direction">Vision & Mission</a><a href="#solutions">Turn-Key Solutions</a><a href="#projects">Our Work</a></nav></div><div><h3>Contact</h3><nav><a href="#contact">Contact Us</a><a href="#contact">Discuss your next project</a></nav></div></div><div className="footbase"><span>© {new Date().getFullYear()} PT Cipta Maju Persada.</span><span>Engineering for Better Performance.</span></div></div></footer></div>;
+  </header>
+    <Sections onSectionNavigation={handleSectionNavigation} text={text} photos={photos} />
+    <footer className="footer">
+      <div className="wrap">
+        <div className="footgrid">
+          <div>
+            <WebsitePhoto className="logo" slot="logo" photos={photos} alt={text.logoAlt} />
+            <p className="footer-description">{text.footerName}<br />{text.footerDescription}</p>
+          </div>
+          <div>
+            <h3>{text.footerExplore}</h3>
+            <nav><a href="#about">{text.navAbout}</a><a href="#direction">{text.footerDirection}</a><a href="#solutions">{text.footerServices}</a><a href="#projects">{text.footerProjects}</a></nav>
+          </div>
+          <div>
+            <h3>{text.footerContact}</h3>
+            <nav><a href="#contact">{text.navContact}</a><a href="#contact">{text.footerCallToAction}</a></nav>
+          </div>
+        </div>
+        <div className="footbase"><span>© {new Date().getFullYear()} {text.footerName}</span><span>{text.footerSlogan}</span></div>
+      </div>
+    </footer>
+  </div>;
 }

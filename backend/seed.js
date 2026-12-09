@@ -140,6 +140,8 @@ async function seed() {
             description TEXT,
             tag VARCHAR(100),
             images JSONB DEFAULT '[]'::jsonb,
+            client TEXT,
+            scope JSONB,
             created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
             updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
         );

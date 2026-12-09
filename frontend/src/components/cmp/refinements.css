@@ -131,3 +131,6 @@
   .cmp-site .footer p,
   .cmp-site .footer a { font-size: var(--wide-control); }
 }
+.cmp-site .editable-lines {
+  white-space: pre-line;
+}
