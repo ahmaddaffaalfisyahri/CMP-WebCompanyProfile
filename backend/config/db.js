@@ -9,10 +9,11 @@ const pool = new Pool({
     password: process.env.DB_PASSWORD 
 });
 
-pool.connect((err) => {
+pool.connect((err, _client, release) => {
     if (err) {
         console.error('❌ PostgreSQL connection error:', err.message);
     } else {
+        release();
         console.log('✅ Connected to PostgreSQL — database:', process.env.DB_NAME);
     }
 });

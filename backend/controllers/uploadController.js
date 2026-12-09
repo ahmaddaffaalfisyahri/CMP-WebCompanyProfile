@@ -1,44 +1,45 @@
-const path = require('path');
-const fs = require('fs');
+const { randomUUID } = require('node:crypto');
+const path = require('node:path');
+const pool = require('../config/db');
+const { mediaType } = require('../imageAssets');
 
-const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+module.exports = {
+    async uploadFiles(req, res, next) {
+        if (!req.files?.length) return res.status(400).json({ error: 'No files uploaded' });
 
-/**
- * Controller untuk pengelolaan file upload
- */
-const uploadController = {
-    UPLOAD_DIR,
-
-    // POST /api/upload
-    uploadFiles: (req, res) => {
-        if (!req.files || req.files.length === 0) {
-            return res.status(400).json({ error: 'No files uploaded' });
+        let client;
+        try {
+            client = await pool.connect();
+            await client.query('BEGIN');
+            const urls = [];
+            for (const file of req.files) {
+                const url = `/uploads/${randomUUID()}${path.extname(file.originalname).toLowerCase()}`;
+                await client.query('INSERT INTO image_assets (url, content_type, image_data) VALUES ($1, $2, $3)',
+                    [url, mediaType(url), file.buffer]);
+                urls.push(url);
+            }
+            await client.query('COMMIT');
+            res.json({ urls });
+        } catch (error) {
+            if (client) await client.query('ROLLBACK').catch(() => {});
+            next(error);
+        } finally {
+            client?.release();
         }
-
-        // Kembalikan public URLs yang dapat diakses via /uploads/<filename>
-        const urls = req.files.map(f => `/uploads/${f.filename}`);
-        res.json({ urls });
     },
 
-    // DELETE /api/upload
-    deleteFile: (req, res) => {
-        const { filename } = req.body;
-        if (!filename) return res.status(400).json({ error: 'filename is required' });
-
-        // Guard against path traversal
-        const safeFilename = path.basename(filename);
-        const filePath = path.join(UPLOAD_DIR, safeFilename);
-
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ error: 'File not found' });
+    async deleteFile(req, res, next) {
+        const { filename } = req.body || {};
+        if (typeof filename !== 'string' || !/^[\w.-]+\.(jpe?g|png|webp|gif)$/i.test(filename)) {
+            return res.status(400).json({ error: 'Invalid image filename' });
         }
-
-        fs.unlink(filePath, (err) => {
-            if (err) return res.status(500).json({ error: 'Failed to delete file' });
-            res.json({ message: 'File deleted', filename: safeFilename });
-        });
-    }
+        try {
+            const { rowCount } = await pool.query(`UPDATE image_assets SET image_data = NULL
+                WHERE url = $1 AND image_data IS NOT NULL`, [`/uploads/${filename}`]);
+            if (!rowCount) return res.status(404).json({ error: 'File not found' });
+            res.json({ message: 'File deleted', filename });
+        } catch (error) {
+            next(error);
+        }
+    },
 };
-
-module.exports = uploadController;

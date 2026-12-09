@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "migrate:admin": "node migrate-admin.js",
+    "migrate:images": "node migrate-images.js",
     "dev": "nodemon server.js"
   },
   "dependencies": {

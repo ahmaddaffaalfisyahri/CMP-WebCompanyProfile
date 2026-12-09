@@ -16,7 +16,7 @@ const tabs = [
     ['text', 'Konten & kontak'],
     ['photos', 'Foto halaman'],
 ];
-const fieldClass = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-cmp-blue';
+const fieldClass = 'mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-cmp-blue focus:outline-2 focus:outline-offset-1 focus:outline-cmp-blue';
 const supportedImage = /^image\/(jpeg|png|webp|gif)$/;
 const currentYear = new Date().getFullYear();
 
@@ -78,7 +78,7 @@ function withoutSlot(values, slot) {
 }
 
 function PhotoField({ label, original, saved, pending, onPick, onCrop, onReset }) {
-    const source = imageUrl(pending?.preview || saved || original);
+    const source = imageUrl(pending?.preview || saved || original, true);
     return (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
             <img
@@ -282,21 +282,21 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
             inert={Boolean(crop)}
         >
             <div
-                className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white text-slate-800 shadow-2xl"
+                className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white text-slate-800 shadow-2xl"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="website-settings-title"
                 onClick={event => event.stopPropagation()}
             >
-                <header className="flex shrink-0 items-start gap-3 border-b border-slate-100 px-5 py-4 sm:px-7">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-cmp-blue-soft text-cmp-blue">
+                <header className="flex shrink-0 items-start gap-3 bg-cmp-navy px-4 py-4 text-white sm:px-7">
+                    <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 sm:flex">
                         <Sliders size={20} aria-hidden="true" />
                     </div>
                     <div className="flex-1">
-                        <h3 id="website-settings-title" className="text-lg font-bold text-slate-900">
+                        <h3 id="website-settings-title" className="text-lg font-bold sm:text-xl">
                             Pengaturan Tampilan Website
                         </h3>
-                        <p className="text-xs text-slate-600">
+                        <p className="mt-0.5 text-sm text-indigo-100">
                             Atur konten, kontak, dan foto halaman website CMP.
                         </p>
                     </div>
@@ -305,7 +305,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                         disabled={saving}
                         aria-label="Tutup pengaturan"
                         onClick={dismiss}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 focus-visible:outline-white!"
                     >
                         <X size={16} aria-hidden="true" />
                     </button>
@@ -323,41 +323,43 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                     </div>
                 ) : (
                     <form onSubmit={handleSave} noValidate className="flex min-h-0 flex-1 flex-col">
-                        <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-100 px-5 py-3 sm:px-7" aria-label="Bagian pengaturan" role="group">
+                        <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-200 px-4 py-3 sm:px-7" aria-label="Bagian pengaturan" role="group">
                             {tabs.map(([key, label]) => (
                                 <button
                                     key={key}
                                     type="button"
                                     aria-pressed={tab === key}
                                     onClick={() => setTab(key)}
-                                    className={`rounded-full px-3 py-1.5 text-xs font-semibold ${tab === key ? 'bg-cmp-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                                    className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${tab === key ? 'border-indigo-200 bg-cmp-blue-soft text-cmp-navy' : 'border-transparent text-slate-700 hover:bg-slate-100'}`}
                                 >{label}</button>
                             ))}
                         </div>
-                        <div key={tab} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
-                            <fieldset disabled={saving} className="min-w-0 space-y-5">
+                        <div key={tab} className="min-h-0 flex-1 overflow-y-auto bg-slate-100 px-4 py-4 sm:px-7 sm:py-5">
+                            <fieldset disabled={saving} className="min-w-0 space-y-4">
                                 {tab === 'text' && textGroups.map(({ title, fields }) => (
-                                    <section key={title} className="space-y-3">
-                                        <h4 className="text-sm font-bold text-cmp-navy">{title}</h4>
-                                        {fields.map(({ name, label, rows, ...input }) => (
-                                            <label key={name} className="block text-sm font-semibold text-slate-700">
-                                                {label}
-                                                {rows
-                                                    ? <textarea {...input} rows={rows} value={text[name]} onChange={e => setText({ ...text, [name]: e.target.value })} className={fieldClass} />
-                                                    : <input {...input} value={text[name]} onChange={e => setText({ ...text, [name]: e.target.value })} className={fieldClass} />}
-                                            </label>
-                                        ))}
+                                    <section key={title} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                                        <h4 className="font-bold text-cmp-navy">{title}</h4>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            {fields.map(({ name, label, rows, ...input }) => (
+                                                <label key={name} className={`block min-w-0 text-sm font-semibold text-slate-700 ${rows || input.type === 'url' ? 'sm:col-span-2' : ''}`}>
+                                                    {label}
+                                                    {rows
+                                                        ? <textarea {...input} rows={rows} value={text[name]} onChange={e => setText({ ...text, [name]: e.target.value })} className={fieldClass} />
+                                                        : <input {...input} value={text[name]} onChange={e => setText({ ...text, [name]: e.target.value })} className={fieldClass} />}
+                                                </label>
+                                            ))}
+                                        </div>
                                     </section>
                                 ))}
                                 {tab === 'photos' && sectionPhotoGroups.map(({ title, photos: group }) => (
-                                    <section key={title} className="space-y-3">
-                                        <h4 className="text-sm font-bold text-cmp-navy">{title}</h4>
-                                        <div className="grid gap-3 sm:grid-cols-3">{group.map(photo => photoField(photo))}</div>
+                                    <section key={title} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                                        <h4 className="font-bold text-cmp-navy">{title}</h4>
+                                        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">{group.map(photo => photoField(photo))}</div>
                                     </section>
                                 ))}
                             </fieldset>
                         </div>
-                        <footer className="shrink-0 space-y-3 border-t border-slate-100 px-5 py-4 sm:px-7">
+                        <footer className="shrink-0 space-y-3 border-t border-slate-200 px-4 py-3 sm:px-7">
                             {error && <p className="text-sm text-cmp-red" role="alert">{error}</p>}
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-xs text-slate-600">{Object.keys(pending).length

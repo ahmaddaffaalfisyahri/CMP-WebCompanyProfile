@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
-const { UPLOAD_DIR } = require('./uploadController');
+const { uploadState } = require('../imageAssets');
 
 const FILE = path.join(__dirname, '..', 'data', 'appearance.json');
 const sectionPhotos = new Set(['heroMain', 'heroTop', 'heroBottom', 'aboutTeam', 'vision']);
@@ -23,12 +23,13 @@ function isLegacyPortfolioSlot(slot) {
     return /^cmp-\d{1,3}-\d{1,2}$/.test(slot);
 }
 
-function isUploadedPhoto(value) {
+async function isUploadedPhoto(value) {
     if (typeof value !== 'string' || !/^\/uploads\/[\w.-]+\.(jpe?g|png|webp|gif)$/i.test(value)) return false;
-    return fs.statSync(path.join(UPLOAD_DIR, path.basename(value)), { throwIfNoEntry: false })?.isFile() === true;
+    return (await uploadState(value)) ??
+        fs.statSync(path.join(__dirname, '..', value), { throwIfNoEntry: false })?.isFile() === true;
 }
 
-function validateAppearance(body, savedPhotos) {
+async function validateAppearance(body, savedPhotos) {
     if (!isRecord(body) || !isRecord(body.text) || !isRecord(body.photos)) return null;
     const { text, photos } = body;
     const cleanText = {};
@@ -57,7 +58,7 @@ function validateAppearance(body, savedPhotos) {
     );
     for (const [slot, value] of Object.entries(photos)) {
         if (isLegacyPortfolioSlot(slot) && cleanPhotos[slot] === value) continue;
-        if (!sectionPhotos.has(slot) || !isUploadedPhoto(value)) return null;
+        if (!sectionPhotos.has(slot) || !await isUploadedPhoto(value)) return null;
         cleanPhotos[slot] = value;
     }
 
@@ -96,14 +97,14 @@ module.exports = {
             res.status(500).json({ ok: false, error: 'Gagal membaca pengaturan tampilan.' });
         }
     },
-    updateAppearance: (req, res) => {
+    updateAppearance: async (req, res) => {
         try {
             const current = readAppearance();
-            const appearance = validateAppearance(req.body, current.photos || {});
+            const appearance = await validateAppearance(req.body, current.photos || {});
             if (!appearance) {
                 return res.status(400).json({ ok: false, error: 'Periksa isi pengaturan dan pastikan foto yang dipilih masih tersedia.' });
             }
-            if (req.body.revision !== current.revision) {
+            if (req.body.revision !== readAppearance().revision) {
                 return res.status(409).json({ ok: false, error: 'Pengaturan sudah diperbarui di tempat lain. Buka ulang panel sebelum menyimpan.' });
             }
             const revision = saveAppearance(appearance);

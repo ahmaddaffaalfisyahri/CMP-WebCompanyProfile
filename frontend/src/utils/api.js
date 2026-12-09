@@ -1,8 +1,11 @@
 export const API = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || '/api';
 const apiOrigin = /^https?:\/\//i.test(API) ? new URL(API).origin : '';
 
-export function imageUrl(path) {
-    return typeof path === 'string' && path.startsWith('/uploads/') ? apiOrigin + path : path;
+export function imageUrl(path, useDatabase = import.meta.env.VITE_CMP_API_ENABLED === 'true') {
+    if (typeof path !== 'string') return path;
+    if (path.startsWith('/uploads/')) return apiOrigin + path;
+    if (useDatabase && path.startsWith('/cmp/')) return `${API}/media${path}`;
+    return path;
 }
 
 export function getAuthHeaders(extra = {}) {

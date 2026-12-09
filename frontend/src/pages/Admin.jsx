@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Plus, Pencil, Trash2, Image as ImageIcon, Loader2,
     Settings, Mail, Globe, LogOut, Sliders
@@ -19,15 +19,12 @@ import Toast from '../components/admin/Toast';
 
 function ProjectsTable({ projects, onEdit, onDelete }) {
     return (
-        <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/75 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full table-fixed text-left text-sm">
+                <thead className="border-b border-slate-200 bg-cmp-blue-soft text-xs font-bold uppercase tracking-wide text-cmp-navy">
                     <tr>
-                        <th className="px-4 py-4 sm:px-6">Foto</th>
-                        <th className="px-4 py-4 sm:px-6">Proyek</th>
-                        <th className="hidden px-6 py-4 sm:table-cell">Kategori</th>
-                        <th className="hidden px-6 py-4 lg:table-cell">Deskripsi</th>
-                        <th className="px-4 py-4 text-right sm:px-6">Aksi</th>
+                        <th scope="col" className="rounded-tl-2xl px-3 py-3 sm:px-5">Proyek</th>
+                        <th scope="col" className="w-20 rounded-tr-2xl px-3 py-3 text-right sm:w-40 sm:px-5">Aksi</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -36,34 +33,34 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
                         const category = project.category || project.tag || 'General';
                         return (
                             <tr key={project.id} className="transition hover:bg-slate-50/80">
-                                <td className="px-4 py-4 sm:px-6">
-                                    <div className="flex h-12 w-16 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-14 sm:w-20">
-                                        {thumbnail ? <img src={imageUrl(thumbnail)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon size={20} className="text-slate-400" aria-hidden="true" />}
+                                <td className="px-3 py-4 sm:px-5">
+                                    <div className="flex items-start gap-3 sm:items-center sm:gap-5">
+                                        <div className="flex h-12 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 sm:h-20 sm:w-28">
+                                            {thumbnail ? <img src={imageUrl(thumbnail, true)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon size={20} className="text-slate-500" aria-hidden="true" />}
+                                        </div>
+                                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                                            <div className="font-bold text-slate-900 sm:text-base">{project.title}</div>
+                                            <span className="mt-1 inline-block max-w-full rounded-md bg-cmp-blue-soft px-2 py-0.5 text-xs font-semibold text-cmp-navy">{category}</span>
+                                            {project.description && <p className="mt-1.5 line-clamp-2 leading-relaxed text-slate-700">{project.description}</p>}
+                                        </div>
                                     </div>
                                 </td>
-                                <td className="max-w-xs px-4 py-4 sm:px-6">
-                                    <div className="font-bold text-cmp-navy">{project.title}</div>
-                                    <div className="mt-1 text-xs text-slate-600 sm:hidden">{category}</div>
-                                </td>
-                                <td className="hidden px-6 py-4 sm:table-cell">
-                                    <span className="inline-block rounded-full bg-cmp-blue/10 px-3 py-1 text-xs font-semibold text-cmp-blue">{category}</span>
-                                </td>
-                                <td className="hidden max-w-sm truncate px-6 py-4 text-xs lg:table-cell">{project.description || '—'}</td>
-                                <td className="px-4 py-4 sm:px-6">
-                                    <div className="flex justify-end gap-1">
+                                <td className="px-3 py-4 align-top sm:px-5 sm:align-middle">
+                                    <div className="flex flex-col items-end justify-end gap-1.5 sm:flex-row sm:items-center">
                                         <button
                                             type="button"
                                             onClick={() => onEdit(project)}
-                                            className="inline-flex items-center gap-1.5 rounded-xl p-2 text-xs font-semibold text-cmp-navy hover:bg-cmp-blue-soft"
+                                            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-indigo-100 bg-cmp-blue-soft px-2.5 text-xs font-semibold text-cmp-navy hover:border-indigo-300"
                                             title="Edit Proyek"
                                             aria-label={`Edit Proyek ${project.title}`}
                                         >
                                             <Pencil size={16} aria-hidden="true" />
+                                            <span className="hidden sm:inline">Edit</span>
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => onDelete(project)}
-                                            className="rounded-xl p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                                            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700"
                                             title="Hapus Proyek"
                                             aria-label={`Hapus Proyek ${project.title}`}
                                         >
@@ -79,6 +76,8 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
         </div>
     );
 }
+
+const navigationAction = 'relative inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/25 px-3 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white!';
 
 export default function Admin() {
     const { checking, session, notice, start, update, logout } = useAdminSession();
@@ -98,7 +97,7 @@ export default function Admin() {
 
 function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     const [projects, setProjects]         = useState([]);
-    const [fetching, setFetching]         = useState(false);
+    const [fetching, setFetching]         = useState(true);
     const [projectsError, setProjectsError] = useState(false);
     const [formOpen, setFormOpen]         = useState(false);
     const [editing, setEditing]           = useState(null);
@@ -114,22 +113,21 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
 
 
     // ── Fetch Projects ────────────────────────────────────────────────────────
-    const load = async () => {
-        setFetching(true);
-        setProjectsError(false);
-        try {
-            const res = await fetch(`${API}/projects`, {
-                headers: getAuthHeaders()
-            });
+    const load = () => fetch(`${API}/projects`, { headers: getAuthHeaders() })
+        .then(async res => {
             if (!res.ok) throw new Error('Gagal memuat proyek.');
             const data = await res.json();
             if (!Array.isArray(data)) throw new Error('Respons proyek tidak valid.');
             setProjects(data);
-        } catch {
-            setProjectsError(true);
-        } finally {
-            setFetching(false);
-        }
+            setProjectsError(false);
+        })
+        .catch(() => setProjectsError(true))
+        .finally(() => setFetching(false));
+
+    const reloadProjects = () => {
+        setFetching(true);
+        setProjectsError(false);
+        return load();
     };
 
     useEffect(() => {
@@ -159,7 +157,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
             notify(editing ? 'Proyek berhasil diperbarui!' : 'Proyek berhasil ditambahkan!');
             setFormOpen(false);
             setEditing(null);
-            load();
+            reloadProjects();
         } catch {
             notify('Gagal menyimpan proyek', 'error');
         }
@@ -176,34 +174,35 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
             });
             notify('Proyek berhasil dihapus');
             setDeleteTarget(null);
-            load();
+            reloadProjects();
         } catch {
             notify('Gagal menghapus proyek', 'error');
         }
     };
 
     return (
-        <div className="cmp-admin min-h-screen bg-slate-50 font-sans text-slate-800">
+        <div className="cmp-admin min-h-screen bg-slate-100 font-sans text-slate-800">
             {/* Top Navigation Bar */}
-            <header className="sticky top-0 z-40 border-b-2 border-cmp-red bg-white text-cmp-navy shadow-sm">
-                <div className="mx-auto max-w-7xl flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 lg:px-12">
+            <header className="sticky top-0 z-40 border-b border-indigo-900 bg-cmp-navy text-white shadow-sm">
+                <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-7 lg:px-12">
                     <div className="flex items-center gap-3">
-                        <img src={cmpLogo} alt="CMP" className="h-12 w-auto shrink-0 object-contain" />
-                        <span aria-hidden="true" className="h-6 w-px bg-cmp-navy/15" />
-                        <h1 className="font-bold text-lg tracking-tight">Admin Panel</h1>
+                        <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-white p-1.5">
+                            <img src={cmpLogo} alt="CMP" className="h-full w-full object-contain" />
+                        </div>
+                        <p className="text-lg font-bold tracking-tight">Panel Admin</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <nav aria-label="Menu admin" className="flex flex-wrap items-center gap-2">
                         {/* Tombol Kotak Masuk Pesan */}
                         <button
                             onClick={() => setInboxOpen(true)}
-                            className="relative flex items-center gap-1.5 text-xs text-cmp-navy px-3.5 py-2 rounded-xl border border-cmp-navy/15 hover:border-cmp-navy/30 hover:bg-cmp-blue-soft transition cursor-pointer"
+                            className={navigationAction}
                             title="Kotak Masuk Pesan dari Website"
                         >
-                            <Mail size={14} className="text-cmp-blue" />
+                            <Mail size={16} aria-hidden="true" />
                             <span>Pesan Masuk</span>
                             {unreadCount > 0 && (
-                                <span className="ml-1 bg-cmp-red text-white font-extrabold text-[10px] px-1.5 py-0.2 rounded-full">
+                                <span className="rounded-full bg-white px-1.5 py-0.5 text-xs font-bold text-cmp-navy">
                                     {unreadCount}
                                 </span>
                             )}
@@ -212,20 +211,20 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                         {/* Tombol pengaturan konten dan foto website */}
                         <button
                             onClick={() => setSettingsOpen(true)}
-                            className="flex items-center gap-1.5 text-xs text-cmp-navy px-3.5 py-2 rounded-xl border border-cmp-navy/15 hover:border-cmp-navy/30 hover:bg-cmp-blue-soft transition cursor-pointer"
+                            className={navigationAction}
                             title="Atur konten, kontak, dan foto website"
                         >
-                            <Sliders size={14} className="text-cmp-blue" />
+                            <Sliders size={16} aria-hidden="true" />
                             <span>Pengaturan Web</span>
                         </button>
 
                         {/* Tombol Pengaturan Akun */}
                         <button
                             onClick={() => setProfileOpen(true)}
-                            className="flex items-center gap-1.5 text-xs text-cmp-navy px-3.5 py-2 rounded-xl border border-cmp-navy/15 hover:border-cmp-navy/30 hover:bg-cmp-blue-soft transition cursor-pointer"
+                            className={navigationAction}
                             title="Konfigurasi Akun & Password"
                         >
-                            <Settings size={14} className="text-cmp-blue" />
+                            <Settings size={16} aria-hidden="true" />
                             <span>Akun</span>
                         </button>
 
@@ -233,31 +232,29 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                             href="/"
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center gap-1.5 text-xs text-cmp-navy px-3.5 py-2 rounded-xl border border-cmp-navy/15 hover:border-cmp-navy/30 hover:bg-cmp-blue-soft transition cursor-pointer"
+                            className={navigationAction}
                         >
-                            <Globe size={14} className="text-cmp-blue" />
-                            <span>View Site</span>
+                            <Globe size={16} aria-hidden="true" />
+                            <span>Lihat Website</span>
                         </a>
 
                         <button
                             onClick={onLogout}
-                            className="flex items-center gap-1.5 text-xs text-cmp-red hover:text-white px-3.5 py-2 rounded-xl border border-cmp-red/25 hover:bg-cmp-red-hover transition cursor-pointer"
+                            className={navigationAction}
                         >
-                            <LogOut size={14} />
-                            <span>Logout</span>
+                            <LogOut size={16} aria-hidden="true" />
+                            <span>Keluar</span>
                         </button>
-                    </div>
+                    </nav>
                 </div>
             </header>
 
             {/* Main Content Area */}
-            <main className="mx-auto max-w-7xl px-6 lg:px-12 py-10">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+            <main className="mx-auto max-w-7xl px-4 py-7 sm:px-7 sm:py-9 lg:px-12">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h2 className="text-2xl font-extrabold text-cmp-navy tracking-tight">Portfolio Projects</h2>
-                        <p className="text-xs text-slate-500 mt-1">
-                            Kelola proyek dan foto yang disimpan di database.
-                        </p>
+                        <h1 id="database-projects-heading" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Portofolio Proyek</h1>
+                        {!fetching && !projectsError && <p className="mt-1 text-sm text-slate-600">{projects.length} proyek tersimpan</p>}
                     </div>
 
                     <button
@@ -266,12 +263,11 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                         className="flex items-center gap-2 rounded-xl bg-cmp-blue hover:bg-cmp-navy text-white px-5 py-2.5 text-sm font-semibold transition shadow-md shadow-cmp-blue/20 cursor-pointer"
                     >
                         <Plus size={18} />
-                        <span>Add Project</span>
+                        <span>Tambah Proyek</span>
                     </button>
                 </div>
 
                 <section aria-labelledby="database-projects-heading" className="space-y-3">
-                    <h3 id="database-projects-heading" className="font-bold text-cmp-navy">Proyek dari Database</h3>
                     {fetching ? (
                         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
                             <Loader2 size={16} className="animate-spin text-cmp-blue" aria-hidden="true" />
@@ -280,7 +276,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                     ) : projectsError ? (
                         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
                             <p role="status">Proyek dari database gagal dimuat.</p>
-                            <button type="button" onClick={() => load()} className="font-semibold text-cmp-navy underline">Coba lagi</button>
+                            <button type="button" onClick={reloadProjects} className="font-semibold text-cmp-navy underline">Coba lagi</button>
                         </div>
                     ) : projects.length === 0 ? (
                         <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Belum ada proyek di database.</p>

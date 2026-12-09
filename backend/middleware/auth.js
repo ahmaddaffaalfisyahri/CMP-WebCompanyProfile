@@ -1,13 +1,15 @@
 const crypto = require('crypto');
+const { readSessionAccount } = require('../adminAccount');
 
 const SECRET = process.env.AUTH_SECRET;
 
 /**
  * Generate a signed session token for authenticated admin
  */
-function createToken(username) {
+function createToken(account) {
     const payload = {
-        u: username,
+        u: account.username,
+        v: account.session_version,
         exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days validity
     };
     const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -24,6 +26,7 @@ function verifyToken(token) {
     if (parts.length !== 2) return null;
 
     const [encodedPayload, signature] = parts;
+    if (!/^[0-9a-f]{64}$/.test(signature)) return null;
     const expectedSignature = crypto.createHmac('sha256', SECRET).update(encodedPayload).digest('hex');
 
     if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
@@ -32,7 +35,7 @@ function verifyToken(token) {
 
     try {
         const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf-8'));
-        if (payload.exp && payload.exp > Date.now()) {
+        if (typeof payload.u === 'string' && typeof payload.v === 'string' && payload.exp > Date.now()) {
             return payload;
         }
     } catch {
@@ -44,7 +47,7 @@ function verifyToken(token) {
 /**
  * Express middleware to protect sensitive admin routes
  */
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ error: 'Unauthorized: Token autentikasi diperlukan' });
@@ -57,12 +60,19 @@ function requireAuth(req, res, next) {
         return res.status(401).json({ error: 'Unauthorized: Sesi telah berakhir atau tidak valid' });
     }
 
-    req.user = verified.u;
-    next();
+    try {
+        const account = await readSessionAccount(verified.u, verified.v);
+        if (!account) return res.status(401).json({ error: 'Unauthorized: Sesi telah berakhir atau tidak valid' });
+        req.user = account.username;
+        req.adminAccount = account;
+        next();
+    } catch (error) {
+        console.error('Gagal membaca sesi admin:', error.code || error.name);
+        res.status(503).json({ ok: false, error: 'Layanan akun admin belum tersedia' });
+    }
 }
 
 module.exports = {
     createToken,
-    verifyToken,
     requireAuth,
 };

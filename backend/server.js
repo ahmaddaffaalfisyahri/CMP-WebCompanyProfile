@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
+const { serveImage } = require('./imageAssets');
 
 const authRouter     = require('./routes/auth');
 const projectsRouter = require('./routes/projects');
@@ -18,7 +19,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ── Static: serve uploaded images ────────────────────────────────────────────
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', serveImage('/uploads'), express.static(path.join(__dirname, 'uploads')));
+app.use('/api/media', serveImage(''));
+app.use('/api/media/cmp', express.static(path.join(__dirname, '../frontend/public/cmp')));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api/auth',     authRouter);

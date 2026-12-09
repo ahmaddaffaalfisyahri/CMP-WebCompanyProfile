@@ -61,7 +61,7 @@ cp -n backend/.env.example backend/.env
 cp -n frontend/.env.example frontend/.env.local
 ```
 
-Isi `backend/.env` berdasarkan [template backend](backend/.env.example). Gunakan `PORT=3001` agar sesuai dengan proxy Vite. Isi `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sesuai PostgreSQL yang dipakai. Untuk login awal, isi `ADMIN_USER` dan `ADMIN_PASSWORD`. Buat nilai `AUTH_SECRET` dengan `openssl rand -hex 32`. Simpan kredensial asli di file `.env` yang diabaikan Git.
+Isi `backend/.env` berdasarkan [template backend](backend/.env.example). Gunakan `PORT=3001` agar sesuai dengan proxy Vite. Isi `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sesuai PostgreSQL yang dipakai. Isi `ADMIN_USER` dan `ADMIN_PASSWORD` untuk migrasi akun pertama. Buat nilai `AUTH_SECRET` dengan `openssl rand -hex 32`. Simpan konfigurasi awal di file `.env` yang diabaikan Git.
 
 Contoh setelan lokal di `frontend/.env.local`. `VITE_API_URL` boleh dikosongkan untuk memakai `/api`.
 
@@ -75,6 +75,8 @@ Dengan nilai `/api`, Vite meneruskan request `/api` dan `/uploads` ke Express di
 ### 2. Siapkan PostgreSQL
 
 Jika database CMP sudah ada, gunakan database tersebut. Jika perlu database baru, buat `cmp` dengan role yang punya izin membuat database, misalnya melalui pgAdmin atau `createdb cmp`. Untuk membawa data proyek dari mesin lain, restore cadangan PostgreSQL dan salin file unggahan yang dirujuk proyek.
+
+Jalankan `npm --prefix backend run migrate:admin` dari root repo untuk membuat tabel `admin_users` dan mengimpor akun pertama. PostgreSQL menyimpan username dan hash password scrypt. Menjalankan migrasi lagi akan mempertahankan akun di database. Setelah login dengan backend baru terverifikasi, hapus `ADMIN_USER` dan `ADMIN_PASSWORD` dari `backend/.env`. Backend memakai `AUTH_SECRET` untuk menandatangani sesi admin.
 
 Jika database baru hanya perlu tabel kosong, buka Query Tool pada database `cmp` dan jalankan definisi tabel yang dipakai API. Gunakan role backend untuk membuat tabel, atau pastikan role tersebut mendapat izin pada tabel dan sequence `projects_id_seq` yang dibuat oleh `SERIAL`.
 
@@ -113,7 +115,7 @@ Website publik tersedia di `http://localhost:5173/` dan Admin Panel di `http://l
 - **Pengaturan Web → Konten & kontak** mengatur judul dan deskripsi beranda, informasi About Us, serta alamat, telepon, email, dan **Link Google Maps**. Link HTTPS itu dipakai tombol **Open in Google Maps** di halaman publik.
 - **Pengaturan Web → Foto halaman** memakai slot **Foto utama** untuk Hero, **Foto tim CMP** untuk About Us, dan **Foto latar Vision & Mission** untuk latar bagian tersebut. Foto latar bawaannya ada di `frontend/public/cmp/vision-conveyor.webp`. Slot kanan atas dan kanan bawah masih tersedia untuk konfigurasi galeri Hero lama. **Ganti foto** membuka editor foto baru. **Crop / Zoom** membuka foto yang sedang dipakai. Terapkan hasil crop, lalu klik **Simpan Pengaturan**.
 - **Pesan Masuk** menampilkan pesan berstatus **Baru** atau **Sudah Dihubungi**. Penghitung di Admin Panel menunjukkan jumlah pesan **Baru** yang masih ada di Kotak Masuk. Klik **Hapus** dan konfirmasi untuk memindahkan pesan ke **Riwayat**. Pesan aktif dan arsip tersimpan di `backend/data/messages.json`.
-- **Akun** mengubah kredensial admin yang disimpan backend di `backend/.env`.
+- **Akun** mengubah kredensial admin di PostgreSQL. Menyimpan perubahan memerlukan password saat ini dan mengakhiri sesi admin lain.
 - Pengaturan tampilan disimpan di `backend/data/appearance.json`. Pengaturan lama ada di `backend/data/settings.json`. Simpan cadangan database, folder data, dan unggahan saat pindah server.
 
 ### Sesi admin
@@ -158,7 +160,9 @@ npm --prefix frontend ci --include=dev
 
 Pertahankan `backend/.env` yang sudah dipakai VPS. Cocokkan `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` dengan layanan di VPS. Saat konfigurasi pertama kali, isi juga `ADMIN_USER`, `ADMIN_PASSWORD`, dan `AUTH_SECRET`.
 
-Restore cadangan PostgreSQL dan salin unggahan secara terpisah jika datanya masih ada di Mac. Pertahankan `backend/data/` dan `backend/uploads/` antar-deploy serta beri proses Node izin tulis untuk menyimpan pengaturan, pesan, dan foto. Beri proses Node izin tulis pada `backend/.env` jika kredensial admin akan diubah dari menu **Akun**. Jika PostgreSQL di VPS baru dibuat dan belum punya tabel, ikuti bagian [Siapkan PostgreSQL](#2-siapkan-postgresql).
+Restore cadangan PostgreSQL dan salin unggahan secara terpisah jika datanya masih ada di Mac. Pertahankan `backend/data/` dan `backend/uploads/` antar-deploy serta beri proses Node izin tulis untuk menyimpan pengaturan dan pesan. Jika PostgreSQL di VPS baru dibuat dan belum punya tabel, ikuti bagian [Siapkan PostgreSQL](#2-siapkan-postgresql).
+
+Dari root repo, jalankan `npm --prefix backend run migrate:admin` dan `npm --prefix backend run migrate:images` sebelum restart backend. Migrasi gambar mengimpor foto dari `backend/uploads`, `frontend/public`, dan `frontend/src/assets` ke tabel `image_assets` di PostgreSQL. Impor dapat dijalankan ulang dan mempertahankan URL yang sudah disimpan pada proyek. Cadangan PostgreSQL setelah migrasi mencakup byte gambar dan unggahan baru.
 
 Restart proses Node melalui pengelola yang sudah digunakan. Untuk PM2, lihat nama di `pm2 list`, lalu gunakan `pm2 restart NAMA_PROSES --update-env`. Jika PM2 sudah terpasang dan layanan ini belum dibuat, jalankan `pm2 start server.js --name cmp-api` dari folder `backend` agar `dotenv` membaca file yang benar. Untuk systemd, restart unit backend yang sudah ada.
 
