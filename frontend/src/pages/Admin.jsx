@@ -19,9 +19,9 @@ import Toast from '../components/admin/Toast';
 
 function ProjectsTable({ projects, onEdit, onDelete }) {
     return (
-        <div className="rounded-lg border border-slate-200 bg-white">
+        <div className="rounded-lg border border-[#cbdbe8] bg-white">
             <table className="w-full table-fixed text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-700">
+                <thead className="border-b border-[#cbdbe8] bg-cmp-blue-soft text-xs font-bold uppercase tracking-wide text-cmp-navy">
                     <tr>
                         <th scope="col" className="rounded-tl-lg px-3 py-3 sm:px-5">Proyek</th>
                         <th scope="col" className="w-20 rounded-tr-lg px-3 py-3 text-right sm:w-40 sm:px-5">Aksi</th>
@@ -32,7 +32,7 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
                         const thumbnail = Array.isArray(project.images) ? project.images[0] : null;
                         const category = project.category || project.tag || 'General';
                         return (
-                            <tr key={project.id} className="transition hover:bg-slate-50/80">
+                            <tr key={project.id} className="transition hover:bg-[#f0f6fb]">
                                 <td className="px-3 py-4 sm:px-5">
                                     <div className="flex items-start gap-3 sm:items-center sm:gap-5">
                                         <div className="flex h-12 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 sm:h-20 sm:w-28">
@@ -50,7 +50,7 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
                                         <button
                                             type="button"
                                             onClick={() => onEdit(project)}
-                                            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-indigo-100 bg-cmp-blue-soft px-2.5 text-xs font-semibold text-cmp-navy hover:border-indigo-300"
+                                            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-[#cbdbe8] bg-cmp-blue-soft px-2.5 text-xs font-semibold text-cmp-navy hover:border-[#8eaac0]"
                                             title="Edit Proyek"
                                             aria-label={`Edit Proyek ${project.title}`}
                                         >
@@ -77,7 +77,7 @@ function ProjectsTable({ projects, onEdit, onDelete }) {
     );
 }
 
-const navigationAction = 'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100';
+const navigationAction = 'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-white hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white!';
 
 export default function Admin() {
     const { checking, session, notice, start, update, logout } = useAdminSession();
@@ -184,13 +184,13 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     };
 
     return (
-        <div className="cmp-admin min-h-screen bg-slate-50 font-sans text-slate-800">
+        <div className="cmp-admin min-h-screen bg-[#f0f5fa] font-sans text-slate-800 [--color-cmp-navy:#203d55] [--color-cmp-blue:#345e80] [--color-cmp-blue-soft:#e7f0f8]">
             {/* Top Navigation Bar */}
-            <header className="border-b border-slate-200 bg-white">
-                <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-7 lg:px-12">
+            <header className="border-b border-[#233e54] bg-[#2d4d67] text-white">
+                <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-7 lg:px-12">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-12 shrink-0 items-center justify-center">
-                            <img src={cmpLogo} alt="CMP" className="h-full w-full object-contain" />
+                        <div className="shrink-0 rounded-md bg-white px-2.5 py-1">
+                            <img src={cmpLogo} alt="CMP" className="block h-auto w-[76px] min-[671px]:w-[86px] lg:w-[clamp(108px,7vw,150px)]" />
                         </div>
                         <p className="text-lg font-bold tracking-tight">Panel Admin</p>
                     </div>
@@ -256,14 +256,14 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
             <main className="mx-auto max-w-7xl px-4 py-7 sm:px-7 sm:py-9 lg:px-12">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 id="database-projects-heading" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Portofolio Proyek</h1>
+                        <h1 id="database-projects-heading" className="text-2xl font-extrabold tracking-tight text-cmp-navy sm:text-3xl">Portofolio Proyek</h1>
                         {!fetching && !projectsError && <p className="mt-1 text-sm text-slate-600">{projects.length} proyek tersimpan</p>}
                     </div>
 
                     <button
                         type="button"
                         onClick={() => { setEditing(null); setFormOpen(true); }}
-                        className="flex items-center gap-2 rounded-xl bg-cmp-blue hover:bg-cmp-navy text-white px-5 py-2.5 text-sm font-semibold transition shadow-md shadow-cmp-blue/20 cursor-pointer"
+                        className="flex items-center gap-2 rounded-lg bg-cmp-blue px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-cmp-navy"
                     >
                         <Plus size={18} />
                         <span>Tambah Proyek</span>

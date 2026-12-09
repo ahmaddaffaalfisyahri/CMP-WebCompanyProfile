@@ -257,8 +257,8 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                 aria-labelledby="website-settings-title"
                 onClick={event => event.stopPropagation()}
             >
-                <header className="flex shrink-0 items-start gap-3 border-b border-slate-200 px-4 py-4 text-slate-900 sm:px-6">
-                    <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-cmp-navy sm:flex">
+                <header className="flex shrink-0 items-start gap-3 border-b border-[#cbdbe8] bg-cmp-blue-soft px-4 py-4 text-cmp-navy sm:px-6">
+                    <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-cmp-navy sm:flex">
                         <Sliders size={20} aria-hidden="true" />
                     </div>
                     <div className="flex-1">
