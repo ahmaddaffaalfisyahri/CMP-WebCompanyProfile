@@ -22,6 +22,15 @@ const transport = host && user && pass && isEmailAddress(from) && isEmailAddress
     })
     : null;
 
+async function sendEmail(id, fields) {
+    const result = await transport.sendMail({
+        from: { name: 'Website CMP', address: from },
+        messageId: `<${id}@ciptamajupersada.com>`,
+        ...fields,
+    });
+    if (!result.accepted?.length) throw new Error('SMTP recipient was not accepted');
+}
+
 async function sendContactEmail(message) {
     const lines = [
         'Ada pesan baru dari formulir kontak CMP.', '',
@@ -31,15 +40,21 @@ async function sendContactEmail(message) {
         `Subjek: ${message.subject}`, '', message.message, '',
         'Buka pesan di panel admin CMP:', 'https://ciptamajupersada.com/admin',
     ];
-    const result = await transport.sendMail({
-        from: { name: 'Website CMP', address: from },
+    await sendEmail(message.id, {
         to,
         replyTo: { address: message.email },
         subject: 'Pesan baru dari website CMP',
-        messageId: `<${message.id}@ciptamajupersada.com>`,
         text: lines.join('\n'),
     });
-    if (!result.accepted?.length) throw new Error('SMTP recipient was not accepted');
 }
 
-module.exports = { isEmailAddress, emailConfigured: Boolean(transport), sendContactEmail };
+function sendReplyEmail(message, reply) {
+    return sendEmail(`reply_${reply.id}`, {
+        to: message.email,
+        replyTo: { address: to },
+        subject: reply.subject,
+        text: reply.text,
+    });
+}
+
+module.exports = { isEmailAddress, emailConfigured: Boolean(transport), sendContactEmail, sendReplyEmail };
