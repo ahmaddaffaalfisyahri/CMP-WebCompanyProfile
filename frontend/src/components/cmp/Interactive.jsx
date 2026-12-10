@@ -271,16 +271,6 @@ export function Contact({ contact }) {
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
     if (Object.values(values).some(value => !value.trim())) { setStatus('invalid'); return; }
-    if (event.nativeEvent.submitter?.value === 'email') {
-      const name = values.name.replace(/\s+/g, ' ').trim();
-      const subject = `Pertanyaan melalui Website CMP — ${name}`;
-      const message = values.message.trim().replace(/\r?\n/g, '\r\n');
-      const body = `${message}\r\n\r\nNama: ${name}\r\nEmail: ${values.email.trim()}`;
-      const recipient = encodeURIComponent(contact.email).replace('%40', '@');
-      window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      setStatus('emailDraft');
-      return;
-    }
     if (!publicApiEnabled) { setStatus('unavailable'); return; }
     setStatus('sending');
     try {
@@ -314,11 +304,8 @@ export function Contact({ contact }) {
           <span>Terima kasih, pesan Anda diterima.</span>
         </div>
       ) : (
-        <p className="small"><span key={status}>{({ emailDraft: 'Review the draft in your email app and send it when ready.', error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
+        <p className="small"><span key={status}>{({ error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
       )}
     </div>
-    <button className="contact-email-action" type="submit" value="email" disabled={status === 'sending'}>
-      <Mail size={16} aria-hidden="true" /> Send via Email
-    </button>
   </form></div></section>;
 }

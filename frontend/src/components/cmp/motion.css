@@ -104,18 +104,6 @@
 .cmp-site .form .small span:not(:empty), .cmp-site .project-empty { animation: cmp-content-in var(--motion-card) var(--motion-ease) both; }
 .cmp-site .form .small span { display: inline-block; }
 .cmp-site .contact-spinner { animation: cmp-spin 850ms linear infinite; }
-.cmp-site .contact-email-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  color: var(--navy);
-  font-size: 14px;
-  font-weight: 700;
-  text-align: left;
-}
-.cmp-site .contact-email-action:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
-.cmp-site .contact-email-action:disabled { opacity: .55; }
 @keyframes cmp-contact-success-in {
   from { opacity: 0; translate: 0 3px; }
 }
