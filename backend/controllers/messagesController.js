@@ -1,8 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 const { randomUUID } = require('node:crypto');
+const { emailConfigured, isEmailAddress, sendContactEmail } = require('../contactEmail');
 
 const MESSAGES_FILE = path.join(__dirname, '..', 'data', 'messages.json');
+const emailRetryDelays = [60_000, 300_000, 1_800_000];
+let deliveringEmail = false;
 
 function getMessages() {
     try {
@@ -24,7 +27,49 @@ function saveMessages(data) {
     }
 }
 
+async function deliverPendingEmails() {
+    if (!emailConfigured || deliveringEmail) return;
+    deliveringEmail = true;
+    try {
+        const pending = getMessages().filter(item => item.email_delivery?.status === 'pending' &&
+            item.email_delivery.nextAttemptAt <= Date.now());
+        for (const item of pending) {
+            let delivery;
+            try {
+                await sendContactEmail(item);
+                delivery = { status: 'sent' };
+            } catch (error) {
+                const attempts = item.email_delivery.attempts + 1;
+                const retryDelay = emailRetryDelays[attempts - 1];
+                delivery = retryDelay ? { status: 'pending', attempts, nextAttemptAt: Date.now() + retryDelay } : { status: 'failed' };
+                console.warn('Pengiriman email kontak CMP gagal:', error.code || error.name);
+            }
+            const messages = getMessages();
+            const current = messages.find(message => message.id === item.id);
+            if (current) {
+                current.email_delivery = delivery;
+                saveMessages(messages);
+            }
+        }
+    } catch (error) {
+        console.error('Antrean email kontak CMP gagal diproses:', error.code || error.name);
+    } finally {
+        deliveringEmail = false;
+    }
+}
+
+function startEmailDelivery() {
+    if (!emailConfigured) return;
+    void deliverPendingEmails();
+    setInterval(deliverPendingEmails, 30_000).unref();
+}
+
 const messagesController = {
+    startEmailDelivery,
+    getUnreadCount: (_req, res) => {
+        const count = getMessages().filter(message => !message.archived_at && message.status === 'unread').length;
+        res.set('Cache-Control', 'no-store').json({ ok: true, count });
+    },
     // GET /api/messages (Admin only)
     getAll: (_req, res) => {
         const messages = getMessages().filter(message => !message.archived_at);
@@ -41,31 +86,35 @@ const messagesController = {
 
     // POST /api/messages (Public form submission)
     create: (req, res) => {
-        const { name, email, phone, subject, message } = req.body || {};
-        if (!name || !email || !message) {
-            return res.status(400).json({ ok: false, error: 'Nama, email, dan pesan wajib diisi.' });
+        const readText = value => typeof value === 'string' ? value.trim() : '';
+        const body = req.body || {};
+        const [name, email, phone, subject, message] = ['name', 'email', 'phone', 'subject', 'message'].map(key => readText(body[key]));
+        if (!name || name.length > 120 || !isEmailAddress(email) || !message || message.length > 5000 || phone.length > 48 || subject.length > 200) {
+            return res.status(400).json({ ok: false, error: 'Periksa nama, alamat email, dan pesan.' });
         }
 
         const messages = getMessages();
         const newMessage = {
-            id: 'msg_' + Date.now() + '_' + Math.round(Math.random() * 1e4),
-            name: String(name).trim(),
-            email: String(email).trim(),
-            phone: phone ? String(phone).trim() : '-',
-            subject: subject ? String(subject).trim() : 'Pertanyaan Umum',
-            message: String(message).trim(),
+            id: 'msg_' + randomUUID(),
+            name,
+            email,
+            phone: phone || '-',
+            subject: subject || 'Pertanyaan Umum',
+            message,
             status: 'unread', // 'unread' | 'contacted'
             created_at: new Date().toISOString()
         };
-
-        messages.push(newMessage);
+        messages.push(emailConfigured
+            ? { ...newMessage, email_delivery: { status: 'pending', attempts: 0, nextAttemptAt: Date.now() } }
+            : newMessage);
         saveMessages(messages);
 
         res.status(201).json({
             ok: true,
             message: 'Terima kasih! Pesan Anda telah kami terima.',
-            data: newMessage
+            data: newMessage,
         });
+        void deliverPendingEmails();
     },
 
     // PUT /api/messages/:id/status (Admin toggle status)

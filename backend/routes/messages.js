@@ -4,6 +4,7 @@ const messagesController = require('../controllers/messagesController');
 const { requireAuth } = require('../middleware/auth');
 
 router.get('/', requireAuth, messagesController.getAll);
+router.get('/unread-count', requireAuth, messagesController.getUnreadCount);
 router.get('/history', requireAuth, messagesController.getHistory);
 router.post('/', messagesController.create);
 router.put('/:id/status', requireAuth, messagesController.updateStatus);

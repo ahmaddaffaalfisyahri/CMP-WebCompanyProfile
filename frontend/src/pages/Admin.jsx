@@ -132,15 +132,20 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
 
     useEffect(() => {
         load();
-        fetch(`${API}/messages`, { headers: getAuthHeaders() })
-            .then(response => response.json())
-            .then(result => {
-                if (Array.isArray(result.data)) {
-                    setUnreadCount(result.data.filter(message => message.status === 'unread').length);
-                }
-            })
-            .catch(() => {});
     }, []);
+
+    useEffect(() => {
+        if (inboxOpen) return;
+        const controller = new AbortController();
+        const refreshUnreadCount = () => fetch(`${API}/messages/unread-count`, {
+            headers: getAuthHeaders(), signal: controller.signal,
+        }).then(response => response.json()).then(result => {
+            if (!controller.signal.aborted && result.ok && Number.isInteger(result.count)) setUnreadCount(result.count);
+        }).catch(() => {});
+        refreshUnreadCount();
+        const refresh = window.setInterval(refreshUnreadCount, 20_000);
+        return () => { controller.abort(); window.clearInterval(refresh); };
+    }, [inboxOpen]);
 
     // ── Save (create / update) ───────────────────────────────────────────────
     const handleSave = async (form) => {
@@ -184,9 +189,9 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     };
 
     return (
-        <div className="cmp-admin min-h-screen bg-[#f0f5fa] font-sans text-slate-800 [--color-cmp-navy:#203d55] [--color-cmp-blue:#345e80] [--color-cmp-blue-soft:#e7f0f8]">
+        <div className="cmp-admin min-h-screen bg-[#f1f4fd] font-sans text-slate-800 [--color-cmp-blue-soft:#e9eeff]">
             {/* Top Navigation Bar */}
-            <header className="border-b border-[#233e54] bg-[#2d4d67] text-white">
+            <header className="border-b border-cmp-navy bg-linear-to-r from-cmp-navy to-[#223b87] text-white">
                 <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-7 lg:px-12">
                     <div className="flex items-center gap-3">
                         <div className="shrink-0 rounded-md bg-white px-2.5 py-1">

@@ -119,6 +119,7 @@ Website publik tersedia di `http://localhost:5173/` dan Admin Panel di `http://l
 - **Pesan Masuk** menampilkan pesan berstatus **Baru** atau **Sudah Dihubungi**. Penghitung di Admin Panel menunjukkan jumlah pesan **Baru** yang masih ada di Kotak Masuk. Klik **Hapus** dan konfirmasi untuk memindahkan pesan ke **Riwayat**. Pesan aktif dan arsip tersimpan di `backend/data/messages.json`.
 - **Akun** mengubah kredensial admin di PostgreSQL. Menyimpan perubahan memerlukan password saat ini dan mengakhiri sesi admin lain.
 - **Konten Website** menerbitkan teks dan foto per bagian halaman. Gunakan **Portofolio Proyek** untuk mengubah detail dan foto setiap proyek.
+- **Pesan Masuk** menerima setiap kiriman dari formulir kontak. Untuk meneruskan pesan baru ke email kantor, isi `CMP_SMTP_HOST`, `CMP_SMTP_PORT`, `CMP_SMTP_USER`, `CMP_SMTP_PASS`, dan `CMP_MAIL_TO` di `backend/.env`, lalu restart backend. Untuk Titan, gunakan `smtp.titan.email` pada port `465` dengan TLS. `CMP_MAIL_FROM` memakai alamat akun SMTP jika dikosongkan. [Panduan SMTP Titan](https://support.titan.email/hc/en-us/articles/4405162224665-Configuring-Titan-on-Email-Scripts)
 - Pengaturan tampilan disimpan di `backend/data/appearance.json`. Pengaturan lama ada di `backend/data/settings.json`. Simpan cadangan database, folder data, dan unggahan saat pindah server.
 
 ### Sesi admin

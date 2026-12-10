@@ -1,7 +1,9 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Mail, X, Loader2, Inbox, Trash2, CheckSquare, Square } from 'lucide-react';
 import { API, getAuthHeaders } from '../../utils/api';
+
+const deliveryStatus = { pending: 'Email dalam antrean', sent: 'Email diterima server kantor', failed: 'Pengiriman email gagal' };
 
 export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
     const [overlayRef, dismiss] = useMotionDismiss(onClose);
@@ -15,8 +17,9 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
     const isHistory = view === 'history';
 
     useEffect(() => {
+        if (updating) return;
         const controller = new AbortController();
-        fetch(`${API}/messages${isHistory ? '/history' : ''}`, {
+        const refreshMessages = (initial = false) => fetch(`${API}/messages${isHistory ? '/history' : ''}`, {
             headers: getAuthHeaders(),
             signal: controller.signal,
         })
@@ -25,16 +28,19 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                 if (!res.ok || !result.ok || !Array.isArray(result.data)) throw new Error('Respons pesan tidak valid');
                 if (controller.signal.aborted) return;
                 setMessages(result.data);
+                setLoadError('');
                 if (!isHistory) onUnreadCountChange(result.data.filter(message => message.status === 'unread').length);
             })
             .catch(() => {
-                if (!controller.signal.aborted) setLoadError(isHistory ? 'Riwayat pesan gagal dimuat.' : 'Pesan masuk gagal dimuat.');
+                if (initial && !controller.signal.aborted) setLoadError(isHistory ? 'Riwayat pesan gagal dimuat.' : 'Pesan masuk gagal dimuat.');
             })
             .finally(() => {
                 if (!controller.signal.aborted) setLoading(false);
             });
-        return () => controller.abort();
-    }, [isHistory, loadAttempt, onUnreadCountChange]);
+        refreshMessages(true);
+        const refresh = window.setInterval(refreshMessages, 20_000);
+        return () => { controller.abort(); window.clearInterval(refresh); };
+    }, [isHistory, loadAttempt, onUnreadCountChange, updating]);
 
     function changeView(nextView) {
         if (nextView === view) return;
@@ -171,6 +177,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mb-2 font-medium">
                                     <span>✉️ {msg.email}</span>
                                     {msg.phone && msg.phone !== '-' && <span>📞 {msg.phone}</span>}
+                                    {deliveryStatus[msg.email_delivery?.status] && <span>{deliveryStatus[msg.email_delivery.status]}</span>}
                                 </div>
 
                                 <p className="text-xs sm:text-sm text-slate-700 bg-white/70 p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-wrap">

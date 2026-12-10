@@ -9,6 +9,7 @@ const projectsRouter = require('./routes/projects');
 const uploadRouter   = require('./routes/upload');
 const settingsRouter = require('./routes/settings');
 const messagesRouter = require('./routes/messages');
+const { startEmailDelivery } = require('./controllers/messagesController');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -136,6 +137,7 @@ app.use((_req, res) => res.status(404).json({ error: 'Route not found' }));
 if (process.env.NODE_ENV !== 'test') {
     app.listen(PORT, () => {
         console.log(`🚀 CMP API running at http://localhost:${PORT}`);
+        startEmailDelivery();
     });
 }
 
