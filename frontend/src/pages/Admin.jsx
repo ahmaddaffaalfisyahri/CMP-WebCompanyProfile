@@ -262,7 +262,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 id="database-projects-heading" className="text-2xl font-extrabold tracking-tight text-cmp-navy sm:text-3xl">Portofolio Proyek</h1>
-                        {!fetching && !projectsError && <p className="mt-1 text-sm text-slate-600">{projects.length} proyek tersimpan</p>}
+                        {(projects.length > 0 || (!fetching && !projectsError)) && <p className="mt-1 text-sm text-slate-600">{projects.length} proyek tersimpan</p>}
                     </div>
 
                     <button
@@ -276,24 +276,25 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                 </div>
 
                 <section aria-labelledby="database-projects-heading" className="space-y-3">
-                    {fetching ? (
-                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-                            <Loader2 size={16} className="animate-spin text-cmp-blue" aria-hidden="true" />
-                            Memuat proyek dari database…
-                        </div>
-                    ) : projectsError ? (
+                    {projectsError && (
                         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
                             <p role="status">Proyek dari database gagal dimuat.</p>
                             <button type="button" onClick={reloadProjects} className="font-semibold text-cmp-navy underline">Coba lagi</button>
                         </div>
-                    ) : projects.length === 0 ? (
-                        <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Belum ada proyek di database.</p>
-                    ) : (
+                    )}
+                    {projects.length > 0 ? (
                         <ProjectsTable
                             projects={projects}
                             onEdit={project => { setEditing(project); setFormOpen(true); }}
                             onDelete={setDeleteTarget}
                         />
+                    ) : fetching ? (
+                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                            <Loader2 size={16} className="animate-spin text-cmp-blue" aria-hidden="true" />
+                            Memuat proyek dari database…
+                        </div>
+                    ) : !projectsError && (
+                        <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Belum ada proyek di database.</p>
                     )}
                 </section>
             </main>

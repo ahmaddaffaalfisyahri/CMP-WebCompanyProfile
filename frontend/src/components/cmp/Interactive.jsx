@@ -192,7 +192,8 @@ export function Portfolio({ photos, text }) {
   const [selected, setSelected] = useState(null);
   const projectGrid = useRef(null);
   const portfolioContent = useRef(null);
-  const pageFade = useRef(null);
+  const results = useRef(null);
+  const resultsResize = useRef(null);
   const cancelPageScroll = useRef(null);
 
   useEffect(() => () => cancelPageScroll.current?.(), []);
@@ -214,35 +215,50 @@ export function Portfolio({ photos, text }) {
   const currentPage = Math.min(page, pages || 1);
   const pageStart = (currentPage - 1) * projectsPerPage;
 
+  function changeResults(update) {
+    const element = results.current;
+    const oldHeight = element.getBoundingClientRect().height;
+    resultsResize.current?.cancel();
+    flushSync(update);
+    const newHeight = element.getBoundingClientRect().height;
+    if (prefersReducedMotion() || Math.abs(oldHeight - newHeight) < 1) return;
+    resultsResize.current = element.animate([
+      { height: `${oldHeight}px`, overflow: 'clip' },
+      { height: `${newHeight}px`, overflow: 'clip' },
+    ], { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
+
+  function changeCategory(nextCategory) {
+    cancelPageScroll.current?.();
+    if (nextCategory === category) return;
+    changeResults(() => {
+      setCategory(nextCategory);
+      setPage(1);
+    });
+  }
+
   function goToPage(nextPage) {
     cancelPageScroll.current?.();
     if (nextPage === currentPage) return;
 
-    const reducedMotion = prefersReducedMotion();
     const startY = window.scrollY;
     const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     const targetY = startY + portfolioContent.current.getBoundingClientRect().top - headerOffset - 24;
 
     function showPage() {
-      flushSync(() => setPage(nextPage));
-      const grid = projectGrid.current;
-      grid.focus({ preventScroll: true });
-      pageFade.current?.cancel();
-      if (!reducedMotion) {
-        pageFade.current = grid.animate([{ opacity: 0.78 }, { opacity: 1 }], {
-          duration: 320,
-          easing: 'ease-out',
-        });
-      }
+      changeResults(() => setPage(nextPage));
+      projectGrid.current.focus({ preventScroll: true });
     }
 
     cancelPageScroll.current = animatePageScroll(targetY, 590, showPage);
   }
   return <section className="section" id="projects"><div className="wrap" ref={portfolioContent}><div className="sectionhead"><div><div className="eyebrow">{text.portfolioEyebrow}</div><h2 className="editable-lines">{text.portfolioTitle}</h2></div><p className="lead">{text.portfolioDescription}</p></div>
-    <div className="filters" role="group" aria-label="Filter projects">{categories.map(item => <button key={item} className={`filter ${item === category ? 'active' : ''}`} aria-pressed={item === category} onClick={() => { cancelPageScroll.current?.(); setCategory(item); setPage(1); }}>{item}</button>)}</div>
-    <div className="projects" ref={projectGrid} tabIndex={-1}>{filtered.slice(pageStart, pageStart + projectsPerPage).map(project => <ProjectCard key={`${category}-${project.id}`} project={project} onOpen={setSelected} />)}</div>
-    {!filtered.length && <p className="project-empty" role="status">No projects are available in this category yet.</p>}
-    {pages > 1 && <nav className="pagination" aria-label="Project pages">{Array.from({ length: pages }, (_, i) => <button key={i} className={`filter ${currentPage === i + 1 ? 'active' : ''}`} aria-current={currentPage === i + 1 ? 'page' : undefined} onClick={() => goToPage(i + 1)}>{i + 1}</button>)}</nav>}
+    <div className="filters" role="group" aria-label="Filter projects">{categories.map(item => <button key={item} className={`filter ${item === category ? 'active' : ''}`} aria-pressed={item === category} onClick={() => changeCategory(item)}>{item}</button>)}</div>
+    <div className="project-results" ref={results}>
+      <div className="projects" ref={projectGrid} tabIndex={-1}>{filtered.slice(pageStart, pageStart + projectsPerPage).map(project => <ProjectCard key={project.id} project={project} onOpen={setSelected} />)}</div>
+      {!filtered.length && <p className="project-empty" role="status">No projects are available in this category yet.</p>}
+      {pages > 1 && <nav className="pagination" aria-label="Project pages">{Array.from({ length: pages }, (_, i) => <button key={i} className={`filter ${currentPage === i + 1 ? 'active' : ''}`} aria-current={currentPage === i + 1 ? 'page' : undefined} onClick={() => goToPage(i + 1)}>{i + 1}</button>)}</nav>}
+    </div>
     {selected && <Gallery scopeLabel={text.projectScopeLabel} project={selected} previous={filtered[selectedIndex - 1]} next={selectedIndex < 0 ? undefined : filtered[selectedIndex + 1]} onSelect={setSelected} onClose={() => setSelected(null)} />}
   </div></section>;
 }

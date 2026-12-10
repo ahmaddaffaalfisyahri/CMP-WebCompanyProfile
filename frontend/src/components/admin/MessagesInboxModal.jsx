@@ -1,6 +1,6 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
 import { useState, useEffect } from 'react';
-import { Mail, X, Loader2, Inbox, Archive, Check, RotateCcw } from 'lucide-react';
+import { Mail, X, Inbox, Archive, Check, RotateCcw } from 'lucide-react';
 import { API, getAuthHeaders } from '../../utils/api';
 
 const deliveryStatus = { pending: 'Email dalam antrean', sent: 'Email diterima server kantor', failed: 'Pengiriman email gagal' };
@@ -12,55 +12,75 @@ const messageStatus = {
     archived: ['Diarsipkan', 'bg-slate-100 text-slate-700'],
 };
 const secondaryAction = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60';
+const mailboxPaths = { inbox: '', history: '/history' };
+const mailboxErrors = { inbox: 'Pesan masuk gagal dimuat.', history: 'Riwayat pesan gagal dimuat.' };
 
 export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
     const [overlayRef, dismiss] = useMotionDismiss(onClose);
     const [view, setView] = useState('inbox');
-    const [messages, setMessages] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [mailboxes, setMailboxes] = useState({});
     const [loadAttempt, setLoadAttempt] = useState(0);
-    const [loadError, setLoadError] = useState('');
+    const [loadErrors, setLoadErrors] = useState({});
     const [actionError, setActionError] = useState('');
     const [actionNotice, setActionNotice] = useState('');
     const [updating, setUpdating] = useState(false);
     const [emailAvailable, setEmailAvailable] = useState(false);
     const [draft, setDraft] = useState(null);
     const isHistory = view === 'history';
+    const messages = mailboxes[view];
+    const loadError = loadErrors[view];
 
     useEffect(() => {
         if (updating) return;
         const controller = new AbortController();
-        const refreshMessages = (initial = false) => fetch(`${API}/messages${isHistory ? '/history' : ''}`, {
-            headers: getAuthHeaders(),
-            signal: controller.signal,
-        })
-            .then(async res => {
+        const loadMailbox = async (mailbox, initial) => {
+            try {
+                const res = await fetch(`${API}/messages${mailboxPaths[mailbox]}`, {
+                    headers: getAuthHeaders(),
+                    signal: controller.signal,
+                });
                 const result = await res.json();
                 if (!res.ok || !result.ok || !Array.isArray(result.data)) throw new Error('Respons pesan tidak valid');
                 if (controller.signal.aborted) return;
-                setMessages(result.data);
+                setMailboxes(current => ({ ...current, [mailbox]: result.data }));
                 setEmailAvailable(result.emailAvailable === true);
-                setLoadError('');
-                if (!isHistory) onUnreadCountChange(result.data.filter(message => message.status === 'unread').length);
-            })
-            .catch(() => {
-                if (initial && !controller.signal.aborted) setLoadError(isHistory ? 'Riwayat pesan gagal dimuat.' : 'Pesan masuk gagal dimuat.');
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
-            });
+                setLoadErrors(current => current[mailbox] ? { ...current, [mailbox]: '' } : current);
+                if (mailbox === 'inbox') onUnreadCountChange(result.data.filter(message => message.status === 'unread').length);
+            } catch {
+                if (initial && !controller.signal.aborted) {
+                    setLoadErrors(current => ({ ...current, [mailbox]: mailboxErrors[mailbox] }));
+                }
+            }
+        };
+        const refreshMessages = (initial = false) => {
+            loadMailbox('inbox', initial);
+            loadMailbox('history', initial);
+        };
         refreshMessages(true);
         const refresh = window.setInterval(refreshMessages, 20_000);
         return () => { controller.abort(); window.clearInterval(refresh); };
-    }, [isHistory, loadAttempt, onUnreadCountChange, updating]);
+    }, [loadAttempt, onUnreadCountChange, updating]);
+
+    function updateCachedMessage(message) {
+        const destination = message.archived_at ? 'history' : 'inbox';
+        setMailboxes(current => {
+            const next = { ...current };
+            for (const mailbox of Object.keys(current)) {
+                const remaining = current[mailbox].filter(item => item.id !== message.id);
+                const date = mailbox === 'history' ? 'archived_at' : 'created_at';
+                next[mailbox] = mailbox === destination
+                    ? [...remaining, message].sort((a, b) => new Date(b[date]) - new Date(a[date]))
+                    : remaining;
+            }
+            return next;
+        });
+    }
 
     function changeView(nextView) {
         if (nextView === view) return;
-        setLoadError('');
         setActionError('');
         setActionNotice('');
         setDraft(null);
-        setLoading(true);
         setView(nextView);
     }
 
@@ -81,13 +101,10 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                 (!archive && result.data.status !== status) || Boolean(result.data.archived_at) !== (status !== 'unread')) {
                 throw new Error('Perubahan pesan tidak dikonfirmasi');
             }
-            const nextMessages = Boolean(result.data.archived_at) === isHistory
-                ? messages.map(item => item.id === message.id ? result.data : item)
-                : messages.filter(item => item.id !== message.id);
-            setMessages(nextMessages);
+            updateCachedMessage(result.data);
             if (status === 'resolved') setDraft(current => current?.id === message.id ? null : current);
             if (Number.isInteger(result.unreadCount)) onUnreadCountChange(result.unreadCount);
-            else if (!isHistory) onUnreadCountChange(nextMessages.filter(item => item.status === 'unread').length);
+            else if (!isHistory) onUnreadCountChange(messages.filter(item => item.id !== message.id && item.status === 'unread').length);
             setActionNotice(status === 'resolved' ? 'Pesan ditandai selesai.' : status === 'unread'
                 ? 'Pesan dikembalikan ke Kotak Masuk.' : 'Pesan dipindahkan ke Riwayat.');
         } catch {
@@ -132,7 +149,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
             });
             const result = await response.json();
             if (!response.ok || !result.ok || result.data?.id !== id) throw new Error(result.error || 'Balasan gagal masuk antrean.');
-            setMessages(current => current.map(item => item.id === id ? result.data : item));
+            updateCachedMessage(result.data);
             setDraft(null);
             setActionNotice('Balasan masuk antrean. Status pesan berubah saat email diterima server tujuan.');
         } catch (error) {
@@ -149,15 +166,15 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
             onClick={dismiss}
         >
             <div
-                className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white shadow-2xl p-6 sm:p-8 text-slate-800"
+                className="relative flex h-[min(44rem,calc(100dvh-2rem))] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white p-4 text-slate-800 shadow-2xl sm:p-8"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="messages-title"
                 onClick={e => e.stopPropagation()}
             >
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 pb-4">
                     <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-2xl bg-cmp-blue-soft flex items-center justify-center text-cmp-blue">
+                        <div className="h-10 w-10 shrink-0 rounded-2xl bg-cmp-blue-soft flex items-center justify-center text-cmp-blue">
                             <Mail size={20} />
                         </div>
                         <div>
@@ -169,14 +186,12 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                         type="button"
                         aria-label="Tutup pesan"
                         onClick={dismiss}
-                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition cursor-pointer"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition cursor-pointer"
                     >
                         <X size={16} />
                     </button>
                 </div>
-                <p className="mt-2 text-xs text-slate-600">{isHistory ? 'Tandai selesai setelah tindak lanjut berakhir.' : 'Balas melalui email atau tandai pesan yang sudah kamu hubungi.'}</p>
-
-                <div role="group" aria-label="Tampilan pesan" className="mt-4 flex flex-wrap gap-2">
+                <div role="group" aria-label="Tampilan pesan" className="mt-4 flex shrink-0 flex-wrap gap-2">
                     {[['inbox', 'Kotak Masuk'], ['history', 'Riwayat']].map(([key, label]) => (
                         <button
                             key={key}
@@ -190,33 +205,30 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                         </button>
                     ))}
                 </div>
-                {actionError && <p role="alert" className="mt-4 text-sm text-rose-700">{actionError}</p>}
-                {actionNotice && <p role="status" className="mt-4 text-sm text-cmp-navy">{actionNotice}</p>}
-
-                {loading ? (
-                    <div role="status" className="py-16 flex justify-center">
-                        <Loader2 size={32} className="text-cmp-blue animate-spin" aria-hidden="true" />
-                        <span className="sr-only">Memuat pesan</span>
-                    </div>
-                ) : loadError ? (
+                <div key={view} className="cmp-admin-scroll mt-4 min-h-0 flex-1 overflow-y-auto p-1" role="region" aria-label={isHistory ? 'Riwayat pesan' : 'Daftar pesan masuk'} tabIndex={0}>
+                {actionError && <p role="alert" className="mb-3 text-sm text-rose-700">{actionError}</p>}
+                {actionNotice && <p role="status" className="mb-3 text-sm text-cmp-navy">{actionNotice}</p>}
+                {loadError && !messages && (
                     <div className="py-16 text-center">
                         <p role="alert" className="text-sm text-rose-700">{loadError}</p>
                         <button type="button" className="mt-3 text-sm font-semibold text-cmp-navy underline cursor-pointer" onClick={() => {
-                            setLoading(true);
-                            setLoadError('');
+                            setLoadErrors(current => ({ ...current, [view]: '' }));
                             setLoadAttempt(attempt => attempt + 1);
                         }}>
                             Coba lagi
                         </button>
                     </div>
-                ) : messages.length === 0 ? (
-                    <div className="py-16 text-center">
+                )}
+                {!messages && !loadError && <p role="status" className="py-16 text-center text-sm text-slate-600">Memuat pesan…</p>}
+                {messages?.length === 0 && (
+                    <div className="cmp-admin-content py-16 text-center">
                         <Inbox size={40} className="mx-auto text-slate-300 mb-2" />
                         <p className="text-sm font-semibold text-slate-600">{isHistory ? 'Belum ada pesan di riwayat' : 'Belum ada pesan masuk'}</p>
                         <p className="text-xs text-slate-400 mt-0.5">{isHistory ? 'Pesan yang sudah dihubungi, selesai, atau diarsipkan akan tampil di sini' : 'Pesan dari formulir kontak website akan tampil di sini'}</p>
                     </div>
-                ) : (
-                    <div className="mt-5 space-y-3">
+                )}
+                {messages?.length > 0 && (
+                    <div className="cmp-admin-content space-y-3">
                         {messages.map(msg => {
                             const status = msg.archived_at && msg.status === 'unread' ? 'archived' : msg.status;
                             const [label, badgeClass] = messageStatus[status] || messageStatus.unread;
@@ -232,8 +244,8 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                                     }`}
                                 >
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                                        <div className="flex items-center gap-2">
-                                            <h4 className="font-bold text-sm text-cmp-navy">{msg.name}</h4>
+                                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                            <h4 className="font-bold text-sm text-cmp-navy [overflow-wrap:anywhere]">{msg.name}</h4>
                                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeClass}`}>
                                                 {label}
                                             </span>
@@ -245,13 +257,13 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mb-2 font-medium">
+                                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mb-2 font-medium [overflow-wrap:anywhere]">
                                         <span>✉️ {msg.email}</span>
                                         {msg.phone && msg.phone !== '-' && <span>📞 {msg.phone}</span>}
                                         {deliveryStatus[msg.email_delivery?.status] && <span>{deliveryStatus[msg.email_delivery.status]}</span>}
                                     </div>
 
-                                    <p className="text-xs sm:text-sm text-slate-700 bg-white/70 p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-wrap">
+                                    <p className="text-xs sm:text-sm text-slate-700 bg-white/70 p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                                         {msg.message}
                                     </p>
 
@@ -264,7 +276,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                                         </div>)}
                                     </details>}
 
-                                    {editingReply && <form onSubmit={sendReply} className="mt-3 space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+                                    {editingReply && <form onSubmit={sendReply} className="cmp-admin-content mt-3 space-y-3 rounded-lg border border-slate-200 bg-white p-3">
                                         <p className="text-xs text-slate-600">Kepada <strong>{msg.email}</strong></p>
                                         <label className="block text-xs font-semibold">Subjek
                                             <input value={draft.subject} maxLength={160} required disabled={updating} onChange={event => setDraft({ ...draft, subject: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm font-normal" />
@@ -304,6 +316,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                         })}
                     </div>
                 )}
+                </div>
             </div>
         </div>
     );

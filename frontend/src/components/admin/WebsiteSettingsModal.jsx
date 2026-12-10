@@ -251,7 +251,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
             inert={Boolean(crop)}
         >
             <div
-                className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white text-slate-800 shadow-2xl"
+                className="flex h-[min(46rem,90dvh)] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white text-slate-800 shadow-2xl"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="website-settings-title"
@@ -303,8 +303,8 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                                 >{label}</button>
                             ))}
                         </div>
-                        <div key={tab} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-                            <fieldset disabled={saving} className="min-w-0 space-y-5 divide-y divide-slate-200">
+                        <div key={tab} className="cmp-admin-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+                            <fieldset disabled={saving} className="cmp-admin-content min-w-0 space-y-5 divide-y divide-slate-200">
                                 {activeSection.groups.map(({ title, fields, photos: groupPhotos }, index) => (
                                     <section key={title ?? activeSection.id} className={index ? 'pt-4' : undefined}>
                                         {title && <h4 className="mb-3 font-bold text-slate-900">{title}</h4>}

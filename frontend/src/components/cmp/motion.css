@@ -95,11 +95,9 @@
 .cmp-site :is(#direction, #solutions) [data-reveal="pending"] { transition: none; }
 
 .cmp-site .btn, .cmp-site .filter {
-  transition: translate var(--motion-fast) var(--motion-ease), scale var(--motion-fast) var(--motion-ease),
-    background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-fast);
+  transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-fast);
 }
-.cmp-site .btn:hover:not(:disabled) { transform: none; translate: 0 -2px; box-shadow: 0 6px 18px rgb(224 0 0 / .22); }
-.cmp-site :is(.btn, .filter):active:not(:disabled) { scale: .98; }
+.cmp-site .btn:hover:not(:disabled) { transform: none; box-shadow: 0 6px 18px rgb(224 0 0 / .22); }
 .cmp-site .form :is(input, textarea) { transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
 .cmp-site .form :is(input, textarea):focus { border-color: var(--cta); box-shadow: 0 0 0 3px rgb(224 0 0 / .12); }
 .cmp-site .form label:has(+ :focus) { color: var(--cta-hover); }
@@ -123,15 +121,28 @@
   transition: scale var(--motion-card) var(--motion-ease);
 }
 .cmp-site .about-img:hover img { scale: 1.04; }
-.cmp-site .project[data-reveal] {
-  transition: var(--reveal-transition), var(--project-card-transition);
+.cmp-site .project-results { display: flow-root; overflow-clip-margin: 12px; }
+.cmp-site .project {
+  --project-card-transition: box-shadow 250ms var(--motion-ease);
+  animation: cmp-content-appear 260ms var(--motion-ease) both;
 }
+.cmp-site .project[data-reveal] {
+  opacity: 1;
+  translate: none;
+  transition: var(--project-card-transition);
+}
+.cmp-site .project:hover { transform: none; }
 .cmp-site .project-photo img { transition: scale 250ms var(--motion-ease); }
 .cmp-site .project:hover .project-photo img { scale: 1.04; }
 .cmp-site .project-gallery[open] { animation: cmp-dialog-in var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[open]::backdrop { animation: cmp-fade var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[data-closing="true"] { animation: cmp-dialog-out var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[data-closing="true"]::backdrop { animation: cmp-fade var(--motion-dialog) var(--motion-ease) reverse both; }
+.cmp-site .project-gallery {
+  height: min(82dvh, 720px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .cmp-site [data-reveal] { opacity: 1; translate: none; }
