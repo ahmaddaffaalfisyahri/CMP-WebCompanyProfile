@@ -1,6 +1,6 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
 import { useState, useEffect } from 'react';
-import { Mail, X, Inbox, Archive, Check, RotateCcw } from 'lucide-react';
+import { Mail, X, Inbox, Archive, Check, RotateCcw, Bell } from 'lucide-react';
 import { API, getAuthHeaders } from '../../utils/api';
 
 const deliveryStatus = { pending: 'Email dalam antrean', sent: 'Email diterima server kantor', failed: 'Pengiriman email gagal' };
@@ -15,7 +15,7 @@ const secondaryAction = 'inline-flex items-center gap-1.5 rounded-lg border bord
 const mailboxPaths = { inbox: '', history: '/history' };
 const mailboxErrors = { inbox: 'Pesan masuk gagal dimuat.', history: 'Riwayat pesan gagal dimuat.' };
 
-export default function MessagesInboxModal({ onClose, onUnreadCountChange, arrivalId }) {
+export default function MessagesInboxModal({ onClose, onUnreadCountChange, arrivalId, unreadCount, showMessageNotice }) {
     const [overlayRef, dismiss] = useMotionDismiss(onClose);
     const [view, setView] = useState('inbox');
     const [mailboxes, setMailboxes] = useState({});
@@ -191,19 +191,28 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange, arriv
                         <X size={16} />
                     </button>
                 </div>
-                <div role="group" aria-label="Tampilan pesan" className="mt-4 flex shrink-0 flex-wrap gap-2">
-                    {[['inbox', 'Kotak Masuk'], ['history', 'Riwayat']].map(([key, label]) => (
-                        <button
-                            key={key}
-                            type="button"
-                            aria-pressed={view === key}
-                            disabled={updating}
-                            onClick={() => changeView(key)}
-                            className={`rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer disabled:opacity-60 ${view === key ? 'bg-cmp-navy text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                        >
-                            {label}
-                        </button>
-                    ))}
+                <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
+                    <div role="group" aria-label="Tampilan pesan" className="flex flex-wrap gap-2">
+                        {[['inbox', 'Kotak Masuk'], ['history', 'Riwayat']].map(([key, label]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                aria-pressed={view === key}
+                                disabled={updating}
+                                onClick={() => changeView(key)}
+                                className={`rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer disabled:opacity-60 ${view === key ? 'bg-cmp-navy text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    <div role="status" aria-atomic="true">
+                        {unreadCount > 0 && (
+                            <p className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${showMessageNotice ? 'cmp-admin-content bg-cmp-red text-white' : 'bg-rose-50 text-rose-800'}`} key={arrivalId}>
+                                <Bell size={14} aria-hidden="true" /> {unreadCount} pesan baru
+                            </p>
+                        )}
+                    </div>
                 </div>
                 <div key={view} className="cmp-admin-scroll mt-4 min-h-0 flex-1 overflow-y-auto p-1" role="region" aria-label={isHistory ? 'Riwayat pesan' : 'Daftar pesan masuk'} tabIndex={0}>
                 {actionError && <p role="alert" className="mb-3 text-sm text-rose-700">{actionError}</p>}

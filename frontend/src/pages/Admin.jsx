@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-    Plus, Pencil, Trash2, Image as ImageIcon, Loader2,
+    Plus, Pencil, Trash2, Image as ImageIcon, Loader2, Bell,
     Settings, Mail, Globe, LogOut, Sliders
 } from 'lucide-react';
 
@@ -111,6 +111,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     const [arrivalId, setArrivalId]       = useState(null);
     const [dismissedArrival, dismissArrival] = useState(null);
     const latestMessageId = useRef(undefined);
+    const showMessageNotice = unreadCount > 0 && Boolean(arrivalId) && dismissedArrival !== arrivalId;
 
     const notify = (message, type = 'success') => setToast({ message, type });
 
@@ -140,7 +141,11 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     useEffect(() => {
         const controller = new AbortController();
         let timer;
+        let checking = false;
         async function refreshUnreadCount() {
+            if (checking) return;
+            checking = true;
+            window.clearTimeout(timer);
             try {
                 const response = await fetch(`${API}/messages/unread-count`, {
                     headers: getAuthHeaders(), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
@@ -151,18 +156,27 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                 setUnreadCount(result.count);
                 const incomingId = result.latestMessageId;
                 if (incomingId === undefined) return;
-                if (latestMessageId.current !== undefined && incomingId && incomingId !== latestMessageId.current) {
+                if (incomingId && incomingId !== latestMessageId.current && (latestMessageId.current !== undefined || result.count > 0)) {
                     setArrivalId(incomingId);
                 }
                 latestMessageId.current = incomingId;
             } catch {
                 // The next check can recover after a connection failure.
             } finally {
+                checking = false;
                 if (!controller.signal.aborted) timer = window.setTimeout(refreshUnreadCount, 10_000);
             }
         }
+        const refreshOnReturn = () => {
+            if (document.visibilityState === 'visible') refreshUnreadCount();
+        };
         refreshUnreadCount();
-        return () => { controller.abort(); window.clearTimeout(timer); };
+        document.addEventListener('visibilitychange', refreshOnReturn);
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+            document.removeEventListener('visibilitychange', refreshOnReturn);
+        };
     }, []);
 
     function openInbox() {
@@ -230,10 +244,10 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                             className={navigationAction}
                             title="Kotak Masuk Pesan dari Website"
                         >
-                            <Mail size={16} aria-hidden="true" />
+                            {unreadCount > 0 ? <Bell size={16} aria-hidden="true" /> : <Mail size={16} aria-hidden="true" />}
                             <span>Pesan Masuk</span>
                             {unreadCount > 0 && (
-                                <span className="rounded-full bg-cmp-blue-soft px-1.5 py-0.5 text-xs font-bold text-cmp-navy">
+                                <span className="rounded-full bg-cmp-red px-2 py-0.5 text-xs font-bold text-white" aria-label={`${unreadCount} pesan baru`}>
                                     {unreadCount}
                                 </span>
                             )}
@@ -368,17 +382,19 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                     onClose={() => setInboxOpen(false)}
                     onUnreadCountChange={setUnreadCount}
                     arrivalId={arrivalId}
+                    unreadCount={unreadCount}
+                    showMessageNotice={showMessageNotice}
                 />
             )}
 
             <div className="fixed inset-x-4 bottom-4 z-[100] flex flex-col items-end gap-2 pointer-events-none sm:left-auto sm:bottom-6 sm:right-6">
-                {arrivalId && dismissedArrival !== arrivalId && (
+                {showMessageNotice && !inboxOpen && (
                     <Toast
                         key={arrivalId}
-                        message="Ada pesan baru dari formulir kontak website."
+                        message={`${unreadCount} pesan baru menunggu tindak lanjut.`}
                         type="info"
                         persistent
-                        action={inboxOpen ? undefined : { label: 'Buka Pesan Masuk', onClick: openInbox }}
+                        action={{ label: 'Buka Pesan Masuk', onClick: openInbox }}
                         onClose={() => dismissArrival(arrivalId)}
                     />
                 )}

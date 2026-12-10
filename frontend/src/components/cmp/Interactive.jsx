@@ -263,8 +263,38 @@ export function Portfolio({ photos, text }) {
   </div></section>;
 }
 
+const contactThanks = 'Terima kasih telah menghubungi PT Cipta Maju Persada. Pesan Anda telah kami terima dan tim kami akan membalasnya sesegera mungkin.';
+
+function ContactConfirmation({ onClose }) {
+  const [dialog, dismiss] = useMotionDismiss(onClose);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, [dialog]);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="contact-success-dialog"
+      lang="id"
+      aria-labelledby="contact-success-title"
+      aria-describedby="contact-success-description"
+      onCancel={event => { event.preventDefault(); dismiss(); }}
+    >
+      <span className="contact-success-icon"><CircleCheck size={32} aria-hidden="true" /></span>
+      <h2 id="contact-success-title">Pesan berhasil dikirim</h2>
+      <p id="contact-success-description">{contactThanks}</p>
+      <button className="btn" type="button" onClick={dismiss}>Tutup</button>
+    </dialog>
+  );
+}
+
 export function Contact({ contact }) {
   const [status, setStatus] = useState('idle');
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const submitButton = useRef(null);
   async function submit(event) {
     event.preventDefault();
     if (status === 'sending') return;
@@ -277,7 +307,9 @@ export function Contact({ contact }) {
       const response = await fetch(`${API}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values), signal: AbortSignal.timeout(15000) });
       const result = await response.json();
       if (!response.ok || result.ok !== true) throw new Error('Message not accepted');
-      setStatus('success'); form.reset();
+      form.reset();
+      setStatus('success');
+      setConfirmationOpen(true);
     } catch { setStatus('error'); }
   }
   return <section className="section contact" id="contact"><div className="wrap contact-grid"><div><div className="eyebrow">{contact.contactEyebrow}</div><h2 className="editable-lines">{contact.contactTitle}</h2><p className="lead">{contact.contactDescription}</p><div className="contact-list">
@@ -295,19 +327,25 @@ export function Contact({ contact }) {
     </div>
     <div className="contact-row"><Phone /><div><strong>{contact.phoneLabel}</strong><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></div></div>
     <div className="contact-row"><Mail /><div><strong>{contact.emailLabel}</strong><a href={`mailto:${contact.email}`}>{contact.email}</a></div></div>
-  </div></div><form className="form" onSubmit={submit}><h3>{contact.contactFormTitle}</h3><label htmlFor="name">{contact.contactNameLabel}</label><input id="name" name="name" autoComplete="name" placeholder="Full name" required maxLength={120} /><label htmlFor="email">{contact.contactEmailLabel}</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /><label htmlFor="message">{contact.contactMessageLabel}</label><textarea id="message" name="message" placeholder="Tell us about your project" required maxLength={5000} /><button className="btn" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="contact-spinner" size={16} aria-hidden="true" />Sending…</> : status === 'success' ? 'Send Another Message' : contact.contactSubmitLabel}</button>
+  </div></div><form className="form" onSubmit={submit}><h3>{contact.contactFormTitle}</h3><label htmlFor="name">{contact.contactNameLabel}</label><input id="name" name="name" autoComplete="name" placeholder="Full name" required maxLength={120} /><label htmlFor="email">{contact.contactEmailLabel}</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /><label htmlFor="message">{contact.contactMessageLabel}</label><textarea id="message" name="message" placeholder="Tell us about your project" required maxLength={5000} /><button ref={submitButton} className="btn" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="contact-spinner" size={16} aria-hidden="true" />Sending…</> : status === 'success' ? 'Send Another Message' : contact.contactSubmitLabel}</button>
     <div role="status" aria-atomic="true">
-      {status === 'success' ? (
+      {status === 'success' && !confirmationOpen ? (
         <div className="contact-confirmation" lang="id">
           <CircleCheck size={20} aria-hidden="true" />
           <div>
             <strong>Pesan berhasil dikirim</strong>
-            <p>Terima kasih telah menghubungi PT Cipta Maju Persada. Pesan Anda telah kami terima dan tim kami akan membalasnya sesegera mungkin.</p>
+            <p>{contactThanks}</p>
           </div>
         </div>
       ) : (
         <p className="small"><span key={status}>{({ error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
       )}
     </div>
-  </form></div></section>;
+  </form></div>
+    {confirmationOpen && <ContactConfirmation onClose={() => {
+      setConfirmationOpen(false);
+      // Wait for the dialog to leave the top layer before restoring focus.
+      requestAnimationFrame(() => submitButton.current?.focus({ preventScroll: true }));
+    }} />}
+  </section>;
 }
