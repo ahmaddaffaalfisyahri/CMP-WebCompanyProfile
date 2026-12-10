@@ -263,8 +263,6 @@ export function Portfolio({ photos, text }) {
   </div></section>;
 }
 
-const contactThanks = 'Terima kasih telah menghubungi PT Cipta Maju Persada. Pesan Anda telah kami terima dan tim kami akan membalasnya sesegera mungkin.';
-
 export function Contact({ contact }) {
   const [status, setStatus] = useState('idle');
   async function submit(event) {
@@ -302,11 +300,8 @@ export function Contact({ contact }) {
     <div role="status" aria-atomic="true">
       {status === 'success' ? (
         <div className="contact-confirmation" lang="id">
-          <CircleCheck size={20} aria-hidden="true" />
-          <div>
-            <strong>Pesan berhasil dikirim</strong>
-            <p>{contactThanks}</p>
-          </div>
+          <CircleCheck size={17} aria-hidden="true" />
+          <span><span className="sr-only">Pesan berhasil dikirim. </span>Terima kasih. Kami segera membalas.</span>
         </div>
       ) : (
         <p className="small"><span key={status}>{({ error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
