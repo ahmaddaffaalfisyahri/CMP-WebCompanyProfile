@@ -1,5 +1,5 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, ExternalLink, LoaderCircle, X, Mail, MapPin, Phone } from 'lucide-react';
 import { API, imageUrl } from '../../utils/api';
@@ -265,14 +265,18 @@ export function Portfolio({ photos, text }) {
 
 const contactThanks = 'Terima kasih telah menghubungi PT Cipta Maju Persada. Pesan Anda telah kami terima dan tim kami akan membalasnya sesegera mungkin.';
 
-function ContactConfirmation({ onClose }) {
+function ContactConfirmation({ onClose, returnFocusTo }) {
   const [dialog, dismiss] = useMotionDismiss(onClose);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
+    const trigger = returnFocusTo.current;
     element.showModal();
-    return () => element.close();
-  }, [dialog]);
+    return () => {
+      if (element.open) element.close();
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [dialog, returnFocusTo]);
 
   return (
     <dialog
@@ -342,10 +346,6 @@ export function Contact({ contact }) {
       )}
     </div>
   </form></div>
-    {confirmationOpen && <ContactConfirmation onClose={() => {
-      setConfirmationOpen(false);
-      // Wait for the dialog to leave the top layer before restoring focus.
-      requestAnimationFrame(() => submitButton.current?.focus({ preventScroll: true }));
-    }} />}
+    {confirmationOpen && <ContactConfirmation onClose={() => setConfirmationOpen(false)} returnFocusTo={submitButton} />}
   </section>;
 }
