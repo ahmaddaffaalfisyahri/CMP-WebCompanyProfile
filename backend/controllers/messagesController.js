@@ -117,21 +117,29 @@ const messagesController = {
         void deliverPendingEmails();
     },
 
-    // PUT /api/messages/:id/status (Admin toggle status)
+    // PUT /api/messages/:id/status (mark contacted and move to history)
     updateStatus: (req, res) => {
         const { id } = req.params;
-        const { status } = req.body;
+        const { status } = req.body || {};
         const messages = getMessages();
-        const idx = messages.findIndex(m => m.id === id && !m.archived_at);
+        const message = messages.find(item => item.id === id);
 
-        if (idx === -1) {
+        if (message?.archived_at && message.status === 'contacted' && status === 'contacted') {
+            return res.json({ ok: true, message: 'Pesan sudah ada di riwayat', data: message });
+        }
+        if (!message || message.archived_at) {
             return res.status(404).json({ ok: false, error: 'Pesan tidak ditemukan' });
         }
 
-        messages[idx].status = status || (messages[idx].status === 'unread' ? 'contacted' : 'unread');
+        const nextStatus = status || (message.status === 'unread' ? 'contacted' : 'unread');
+        if (!['unread', 'contacted'].includes(nextStatus)) {
+            return res.status(400).json({ ok: false, error: 'Status pesan tidak valid' });
+        }
+        message.status = nextStatus;
+        if (nextStatus === 'contacted') message.archived_at = new Date().toISOString();
         saveMessages(messages);
 
-        res.json({ ok: true, message: 'Status pesan diperbarui', data: messages[idx] });
+        res.json({ ok: true, message: 'Status pesan diperbarui', data: message });
     },
 
     // PUT /api/messages/:id/archive, also used by the existing DELETE route.

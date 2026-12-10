@@ -13,6 +13,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [loadError, setLoadError] = useState('');
     const [actionError, setActionError] = useState('');
+    const [actionNotice, setActionNotice] = useState('');
     const [updating, setUpdating] = useState(false);
     const isHistory = view === 'history';
 
@@ -46,30 +47,36 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
         if (nextView === view) return;
         setLoadError('');
         setActionError('');
+        setActionNotice('');
         setLoading(true);
         setView(nextView);
     }
 
     async function updateMessage(message, action) {
         const archive = action === 'archive';
+        const status = message.status === 'unread' ? 'contacted' : 'unread';
+        const movesToHistory = archive || status === 'contacted';
         if (archive && !confirm('Hapus pesan ini dari kotak masuk? Pesan tetap tersimpan di Riwayat.')) return;
         setUpdating(true);
         setActionError('');
+        setActionNotice('');
         try {
             const response = await fetch(`${API}/messages/${encodeURIComponent(message.id)}/${action}`, {
                 method: 'PUT',
                 headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-                body: archive ? undefined : JSON.stringify({ status: message.status === 'unread' ? 'contacted' : 'unread' }),
+                body: archive ? undefined : JSON.stringify({ status }),
             });
             const result = await response.json();
-            if (!response.ok || !result.ok || result.data?.id !== message.id || (archive && !result.data.archived_at)) {
+            if (!response.ok || !result.ok || result.data?.id !== message.id ||
+                (!archive && result.data.status !== status) || (movesToHistory && !result.data.archived_at)) {
                 throw new Error('Perubahan pesan tidak dikonfirmasi');
             }
-            const nextMessages = archive
+            const nextMessages = movesToHistory
                 ? messages.filter(item => item.id !== message.id)
                 : messages.map(item => item.id === message.id ? result.data : item);
             setMessages(nextMessages);
             onUnreadCountChange(nextMessages.filter(item => item.status === 'unread').length);
+            if (movesToHistory) setActionNotice('Pesan dipindahkan ke Riwayat.');
         } catch {
             setActionError(archive ? 'Pesan gagal dipindahkan ke riwayat.' : 'Status pesan gagal diubah.');
         } finally {
@@ -122,6 +129,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                     ))}
                 </div>
                 {actionError && <p role="alert" className="mt-4 text-sm text-rose-700">{actionError}</p>}
+                {actionNotice && <p role="status" className="mt-4 text-sm text-cmp-navy">{actionNotice}</p>}
 
                 {loading ? (
                     <div role="status" className="py-16 flex justify-center">
