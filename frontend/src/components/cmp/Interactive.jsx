@@ -301,7 +301,7 @@ export function Contact({ contact }) {
       {status === 'success' ? (
         <div className="contact-confirmation" lang="id">
           <CircleCheck size={17} aria-hidden="true" />
-          <span><span className="sr-only">Pesan berhasil dikirim. </span>Terima kasih, kami segera balas!</span>
+          <span>Terima kasih, pesan Anda diterima.</span>
         </div>
       ) : (
         <p className="small"><span key={status}>{({ error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
