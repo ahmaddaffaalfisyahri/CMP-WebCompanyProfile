@@ -277,9 +277,19 @@ export function Contact({ contact }) {
       const response = await fetch(`${API}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values), signal: AbortSignal.timeout(15000) });
       const result = await response.json();
       if (!response.ok || result.ok !== true) throw new Error('Message not accepted');
-      form.reset();
-      setStatus('success');
-    } catch { setStatus('error'); }
+    } catch {
+      setStatus('error');
+      return;
+    }
+
+    form.reset();
+    setStatus('success');
+    const name = values.name.replace(/\s+/g, ' ').trim();
+    const subject = `Pertanyaan melalui Website CMP — ${name}`;
+    const message = values.message.trim().replace(/\r?\n/g, '\r\n');
+    const body = `${message}\r\n\r\nNama: ${name}\r\nEmail: ${values.email.trim()}`;
+    const recipient = encodeURIComponent(contact.email).replace('%40', '@');
+    window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
   return <section className="section contact" id="contact"><div className="wrap contact-grid"><div><div className="eyebrow">{contact.contactEyebrow}</div><h2 className="editable-lines">{contact.contactTitle}</h2><p className="lead">{contact.contactDescription}</p><div className="contact-list">
     <div className="contact-row">
