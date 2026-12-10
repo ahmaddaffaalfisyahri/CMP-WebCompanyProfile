@@ -81,8 +81,9 @@ function startEmailDelivery() {
 const messagesController = {
     startEmailDelivery,
     getUnreadCount: (_req, res) => {
-        const count = getMessages().filter(message => !message.archived_at && message.status === 'unread').length;
-        res.set('Cache-Control', 'no-store').json({ ok: true, count });
+        const messages = getMessages();
+        const count = messages.filter(message => !message.archived_at && message.status === 'unread').length;
+        res.set('Cache-Control', 'no-store').json({ ok: true, count, latestMessageId: messages.at(-1)?.id ?? null });
     },
     // GET /api/messages (Admin only)
     getAll: (_req, res) => {
@@ -124,7 +125,7 @@ const messagesController = {
 
         res.status(201).json({
             ok: true,
-            message: 'Terima kasih! Pesan Anda telah kami terima.',
+            message: 'Terima kasih telah menghubungi PT Cipta Maju Persada. Pesan Anda telah kami terima dan tim kami akan membalasnya sesegera mungkin.',
             data: newMessage,
         });
         void deliverPendingEmails();

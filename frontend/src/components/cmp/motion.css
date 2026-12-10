@@ -104,6 +104,22 @@
 .cmp-site .form .small span:not(:empty), .cmp-site .project-empty { animation: cmp-content-in var(--motion-card) var(--motion-ease) both; }
 .cmp-site .form .small span { display: inline-block; }
 .cmp-site .contact-spinner { animation: cmp-spin 850ms linear infinite; }
+.cmp-site .contact-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #b6dbc8;
+  border-radius: 10px;
+  background: #edf8f2;
+  color: #164734;
+  font-size: 14px;
+  line-height: 1.5;
+  animation: cmp-content-appear 240ms var(--motion-ease) both;
+}
+.cmp-site .contact-confirmation svg { flex: none; margin-top: 1px; }
+.cmp-site .contact-confirmation p { margin-top: 2px; }
 
 .cmp-site .about-img {
   --card-hover-transition: transform var(--motion-card) var(--motion-ease), box-shadow var(--motion-card) var(--motion-ease);

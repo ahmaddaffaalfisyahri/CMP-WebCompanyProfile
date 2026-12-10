@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
     Plus, Pencil, Trash2, Image as ImageIcon, Loader2,
     Settings, Mail, Globe, LogOut, Sliders
@@ -108,6 +108,9 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     const [inboxOpen, setInboxOpen]       = useState(false);
     const [unreadCount, setUnreadCount]   = useState(0);
     const [toast, setToast]               = useState(null);
+    const [arrivalId, setArrivalId]       = useState(null);
+    const [dismissedArrival, dismissArrival] = useState(null);
+    const latestMessageId = useRef(undefined);
 
     const notify = (message, type = 'success') => setToast({ message, type });
 
@@ -135,17 +138,37 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
     }, []);
 
     useEffect(() => {
-        if (inboxOpen) return;
         const controller = new AbortController();
-        const refreshUnreadCount = () => fetch(`${API}/messages/unread-count`, {
-            headers: getAuthHeaders(), signal: controller.signal,
-        }).then(response => response.json()).then(result => {
-            if (!controller.signal.aborted && result.ok && Number.isInteger(result.count)) setUnreadCount(result.count);
-        }).catch(() => {});
+        let timer;
+        async function refreshUnreadCount() {
+            try {
+                const response = await fetch(`${API}/messages/unread-count`, {
+                    headers: getAuthHeaders(), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+                });
+                const result = await response.json();
+                if (!response.ok || controller.signal.aborted || !result.ok || !Number.isInteger(result.count)) return;
+
+                setUnreadCount(result.count);
+                const incomingId = result.latestMessageId;
+                if (incomingId === undefined) return;
+                if (latestMessageId.current !== undefined && incomingId && incomingId !== latestMessageId.current) {
+                    setArrivalId(incomingId);
+                }
+                latestMessageId.current = incomingId;
+            } catch {
+                // The next check can recover after a connection failure.
+            } finally {
+                if (!controller.signal.aborted) timer = window.setTimeout(refreshUnreadCount, 10_000);
+            }
+        }
         refreshUnreadCount();
-        const refresh = window.setInterval(refreshUnreadCount, 20_000);
-        return () => { controller.abort(); window.clearInterval(refresh); };
-    }, [inboxOpen]);
+        return () => { controller.abort(); window.clearTimeout(timer); };
+    }, []);
+
+    function openInbox() {
+        dismissArrival(arrivalId);
+        setInboxOpen(true);
+    }
 
     // ── Save (create / update) ───────────────────────────────────────────────
     const handleSave = async (form) => {
@@ -203,7 +226,7 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                     <nav aria-label="Menu admin" className="flex flex-wrap items-center gap-2">
                         {/* Tombol Kotak Masuk Pesan */}
                         <button
-                            onClick={() => setInboxOpen(true)}
+                            onClick={openInbox}
                             className={navigationAction}
                             title="Kotak Masuk Pesan dari Website"
                         >
@@ -344,17 +367,23 @@ function AdminDashboard({ currentUser, onLogout, onProfileUpdated }) {
                 <MessagesInboxModal
                     onClose={() => setInboxOpen(false)}
                     onUnreadCountChange={setUnreadCount}
+                    arrivalId={arrivalId}
                 />
             )}
 
-            {/* Toast Feedback */}
-            {toast && (
-                <Toast
-                    message={toast.message}
-                    type={toast.type}
-                    onClose={() => setToast(null)}
-                />
-            )}
+            <div className="fixed inset-x-4 bottom-4 z-[100] flex flex-col items-end gap-2 pointer-events-none sm:left-auto sm:bottom-6 sm:right-6">
+                {arrivalId && dismissedArrival !== arrivalId && (
+                    <Toast
+                        key={arrivalId}
+                        message="Ada pesan baru dari formulir kontak website."
+                        type="info"
+                        persistent
+                        action={inboxOpen ? undefined : { label: 'Buka Pesan Masuk', onClick: openInbox }}
+                        onClose={() => dismissArrival(arrivalId)}
+                    />
+                )}
+                {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+            </div>
         </div>
     );
 }

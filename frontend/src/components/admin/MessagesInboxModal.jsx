@@ -15,7 +15,7 @@ const secondaryAction = 'inline-flex items-center gap-1.5 rounded-lg border bord
 const mailboxPaths = { inbox: '', history: '/history' };
 const mailboxErrors = { inbox: 'Pesan masuk gagal dimuat.', history: 'Riwayat pesan gagal dimuat.' };
 
-export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
+export default function MessagesInboxModal({ onClose, onUnreadCountChange, arrivalId }) {
     const [overlayRef, dismiss] = useMotionDismiss(onClose);
     const [view, setView] = useState('inbox');
     const [mailboxes, setMailboxes] = useState({});
@@ -59,7 +59,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
         refreshMessages(true);
         const refresh = window.setInterval(refreshMessages, 20_000);
         return () => { controller.abort(); window.clearInterval(refresh); };
-    }, [loadAttempt, onUnreadCountChange, updating]);
+    }, [arrivalId, loadAttempt, onUnreadCountChange, updating]);
 
     function updateCachedMessage(message) {
         const destination = message.archived_at ? 'history' : 'inbox';

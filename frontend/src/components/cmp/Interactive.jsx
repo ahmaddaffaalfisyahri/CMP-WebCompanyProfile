@@ -1,7 +1,7 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, X, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, ExternalLink, LoaderCircle, X, Mail, MapPin, Phone } from 'lucide-react';
 import { API, imageUrl } from '../../utils/api';
 import { getBundledProjects, publicApiEnabled } from '../../utils/websiteSettings.js';
 import { animatePageScroll, prefersReducedMotion } from '../../utils/scroll.js';
@@ -296,6 +296,18 @@ export function Contact({ contact }) {
     <div className="contact-row"><Phone /><div><strong>{contact.phoneLabel}</strong><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></div></div>
     <div className="contact-row"><Mail /><div><strong>{contact.emailLabel}</strong><a href={`mailto:${contact.email}`}>{contact.email}</a></div></div>
   </div></div><form className="form" onSubmit={submit}><h3>{contact.contactFormTitle}</h3><label htmlFor="name">{contact.contactNameLabel}</label><input id="name" name="name" autoComplete="name" placeholder="Full name" required maxLength={120} /><label htmlFor="email">{contact.contactEmailLabel}</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /><label htmlFor="message">{contact.contactMessageLabel}</label><textarea id="message" name="message" placeholder="Tell us about your project" required maxLength={5000} /><button className="btn" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="contact-spinner" size={16} aria-hidden="true" />Sending…</> : status === 'success' ? 'Send Another Message' : contact.contactSubmitLabel}</button>
-    <p className="small" role="status"><span key={status}>{({ success: 'Thank you. Your message has been received.', error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
+    <div role="status" aria-atomic="true">
+      {status === 'success' ? (
+        <div className="contact-confirmation" lang="id">
+          <CircleCheck size={20} aria-hidden="true" />
+          <div>
+            <strong>Pesan berhasil dikirim</strong>
+            <p>Terima kasih telah menghubungi PT Cipta Maju Persada. Pesan Anda telah kami terima dan tim kami akan membalasnya sesegera mungkin.</p>
+          </div>
+        </div>
+      ) : (
+        <p className="small"><span key={status}>{({ error: 'Your message could not be sent. Please try again or contact us by email.', unavailable: 'Online messaging is currently unavailable. Please contact us by email or phone.', invalid: 'Please complete all fields.' })[status]}</span></p>
+      )}
+    </div>
   </form></div></section>;
 }
