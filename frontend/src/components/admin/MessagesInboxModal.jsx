@@ -64,7 +64,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
         setView(nextView);
     }
 
-    async function updateMessage(message, status) {
+    async function updateMessage(message, status, confirmedEmailSent = false) {
         const archive = status === 'archived';
         if (archive && !confirm('Pindahkan pesan ini ke Riwayat?')) return;
         setUpdating(true);
@@ -74,7 +74,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
             const response = await fetch(`${API}/messages/${encodeURIComponent(message.id)}/${archive ? 'archive' : 'status'}`, {
                 method: 'PUT',
                 headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-                body: archive ? undefined : JSON.stringify({ status }),
+                body: archive ? undefined : JSON.stringify({ status, confirmedEmailSent }),
             });
             const result = await response.json();
             if (!response.ok || !result.ok || result.data?.id !== message.id ||
@@ -85,6 +85,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                 ? messages.map(item => item.id === message.id ? result.data : item)
                 : messages.filter(item => item.id !== message.id);
             setMessages(nextMessages);
+            if (status === 'resolved') setDraft(current => current?.id === message.id ? null : current);
             if (Number.isInteger(result.unreadCount)) onUnreadCountChange(result.unreadCount);
             else if (!isHistory) onUnreadCountChange(nextMessages.filter(item => item.status === 'unread').length);
             setActionNotice(status === 'resolved' ? 'Pesan ditandai selesai.' : status === 'unread'
@@ -99,12 +100,27 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
     function openReply(message) {
         setActionError('');
         setActionNotice('');
-        setDraft({ id: message.id, requestId: crypto.randomUUID(), subject: 'Balasan dari CMP', text: '' });
+        const name = message.name?.replace(/\s+/g, ' ').trim();
+        const topic = message.subject?.replace(/\s+/g, ' ').trim();
+        const subject = topic && topic !== 'Pertanyaan Umum'
+            ? `PT Cipta Maju Persada | Tanggapan atas ${topic}`.slice(0, 160)
+            : 'PT Cipta Maju Persada | Tanggapan atas Pesan Anda';
+        const text = [
+            `Yth. Bapak/Ibu${name ? ` ${name}` : ''},`,
+            '',
+            'Terima kasih telah menghubungi PT Cipta Maju Persada. Kami telah menerima pesan yang Bapak/Ibu sampaikan melalui website kami.',
+            '',
+            'Jika ada informasi tambahan yang ingin disampaikan, Bapak/Ibu dapat membalas email ini.',
+            '',
+            'Hormat kami,',
+            'Tim PT Cipta Maju Persada',
+        ].join('\n');
+        setDraft({ id: message.id, requestId: crypto.randomUUID(), subject, text, emailAppOpened: false });
     }
 
     async function sendReply(event) {
         event.preventDefault();
-        if (!draft?.subject.trim() || !draft.text.trim() || updating) return;
+        if (!emailAvailable || !draft?.subject.trim() || !draft.text.trim() || updating) return;
         setUpdating(true);
         setActionError('');
         try {
@@ -254,13 +270,21 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange }) {
                                             <input value={draft.subject} maxLength={160} required disabled={updating} onChange={event => setDraft({ ...draft, subject: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm font-normal" />
                                         </label>
                                         <label className="block text-xs font-semibold">Isi balasan
-                                            <textarea value={draft.text} maxLength={5000} required disabled={updating} onChange={event => setDraft({ ...draft, text: event.target.value })} rows={4} className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm font-normal" />
+                                                <textarea value={draft.text} maxLength={5000} required disabled={updating} onChange={event => setDraft({ ...draft, text: event.target.value })} rows={8} className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm font-normal" />
                                         </label>
-                                        {!emailAvailable && <p className="text-xs text-slate-600">SMTP kantor belum aktif. Kirim draf dari aplikasi email, lalu tandai pesan sudah dihubungi.</p>}
+                                            {!emailAvailable && <p className="text-xs text-slate-600">{draft.emailAppOpened
+                                                ? 'Setelah email dikirim dari aplikasi email, kembali ke sini dan klik Tandai Selesai.'
+                                                : 'Periksa draf ini, lalu buka aplikasi email untuk mengirimnya.'}</p>}
                                         <div className="flex flex-wrap justify-end gap-2">
                                             <button type="button" disabled={updating} onClick={() => setDraft(null)} className={secondaryAction}>Batal</button>
-                                            {emailAvailable ? <button type="submit" disabled={updating} className="rounded-lg bg-cmp-navy px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Kirim Balasan</button> :
-                                                <a href={`mailto:${encodeURIComponent(msg.email).replace('%40', '@')}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.text)}`} className="rounded-lg bg-cmp-navy px-3 py-2 text-xs font-semibold text-white">Buka Aplikasi Email</a>}
+                                                {emailAvailable ? <button type="submit" disabled={updating} className="rounded-lg bg-cmp-navy px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Kirim Balasan</button> : <>
+                                                    <a
+                                                        href={`mailto:${encodeURIComponent(msg.email).replace('%40', '@')}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.text)}`}
+                                                        onClick={() => setDraft(current => ({ ...current, emailAppOpened: true }))}
+                                                        className={draft.emailAppOpened ? secondaryAction : 'rounded-lg bg-cmp-navy px-3 py-2 text-xs font-semibold text-white'}
+                                                    >Buka Aplikasi Email</a>
+                                                    {draft.emailAppOpened && <button type="button" disabled={updating} onClick={() => updateMessage(msg, 'resolved', true)} className="inline-flex items-center gap-1.5 rounded-lg bg-cmp-navy px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"><Check size={14} aria-hidden="true" /> Tandai Selesai</button>}
+                                                </>}
                                         </div>
                                     </form>}
 

@@ -133,7 +133,7 @@ const messagesController = {
     // PUT /api/messages/:id/status (contact, complete or reopen)
     updateStatus: (req, res) => {
         const { id } = req.params;
-        const { status } = req.body || {};
+        const { status, confirmedEmailSent } = req.body || {};
         const messages = getMessages();
         const message = messages.find(item => item.id === id);
 
@@ -145,7 +145,7 @@ const messagesController = {
         if (!messageStatuses.includes(nextStatus)) {
             return res.status(400).json({ ok: false, error: 'Status pesan tidak valid' });
         }
-        if (nextStatus === 'resolved' && !['contacted', 'resolved'].includes(message.status)) {
+        if (nextStatus === 'resolved' && confirmedEmailSent !== true && !['contacted', 'resolved'].includes(message.status)) {
             return res.status(409).json({ ok: false, error: 'Tandai pesan sudah dihubungi sebelum menyelesaikannya.' });
         }
         message.status = nextStatus;
