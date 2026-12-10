@@ -126,6 +126,9 @@
 }
 .cmp-site .contact-confirmation > svg { flex: none; }
 .cmp-site .contact-confirmation > span { animation-delay: 45ms; }
+@media (max-width: 360px) {
+  .cmp-site .contact-confirmation { gap: 6px; padding-inline: 5px; }
+}
 
 .cmp-site .about-img {
   --card-hover-transition: transform var(--motion-card) var(--motion-ease), box-shadow var(--motion-card) var(--motion-ease);
