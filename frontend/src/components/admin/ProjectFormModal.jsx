@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import useMotionDismiss from '../../hooks/useMotionDismiss';
 import { useState, useRef } from 'react';
 import { X, ChevronDown, Upload, Crop, Trash2, Loader2, Save } from 'lucide-react';
@@ -5,6 +6,7 @@ import ImageCropModal from './ImageCropModal';
 import { API, getAuthHeaders, imageUrl, DEFAULT_TITLES, DEFAULT_CATEGORIES } from '../../utils/api';
 
 export default function ProjectFormModal({ initial, onSave, onCancel, loading, projects = [] }) {
+    const headingId = useId();
     const [overlayRef, dismiss] = useMotionDismiss(onCancel);
     // Kumpulan opsi referensi judul
     const titleOptions = Array.from(new Set([
@@ -125,17 +127,21 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
 
             <div
                 ref={overlayRef}
+                inert={Boolean(cropModalData)}
                 className="cmp-admin-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
                 onClick={dismiss}
             >
                 <div
                     className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white shadow-2xl"
-                    onClick={e => e.stopPropagation()}
+                    role="dialog"
+                aria-modal="true"
+                aria-labelledby={headingId}
+                onClick={e => e.stopPropagation()}
                 >
                     {/* Header */}
                     <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-8 py-5 rounded-t-3xl z-10">
                         <div>
-                            <h2 className="text-xl font-bold text-slate-900">
+                            <h2 id={headingId} className="text-xl font-bold text-slate-900">
                                 {initial ? 'Edit Project' : 'Add New Project'}
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
@@ -143,6 +149,7 @@ export default function ProjectFormModal({ initial, onSave, onCancel, loading, p
                             </p>
                         </div>
                         <button
+                            aria-label="Tutup dialog"
                             onClick={dismiss}
                             className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
                         >

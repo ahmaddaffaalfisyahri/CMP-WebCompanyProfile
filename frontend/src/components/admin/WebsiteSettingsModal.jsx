@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Crop, ImagePlus, Loader2, RotateCcw, Save, Sliders, X } from 'lucide-react';
 import useMotionDismiss from '../../hooks/useMotionDismiss';
 import ImageCropModal from './ImageCropModal.jsx';
+import ClientLogoSettings from './ClientLogoSettings.jsx';
 import { imageUrl } from '../../utils/api.js';
-import { defaultWebsiteText, websiteSections } from '../../utils/websiteContent.js';
+import { defaultWebsiteText, getClientSettings, websiteSections } from '../../utils/websiteContent.js';
 import {
     readAppearance,
     readLegacyContact,
@@ -37,26 +38,26 @@ function withoutSlot(values, slot) {
     return remaining;
 }
 
-function PhotoField({ label, original, saved, pending, onPick, onCrop, onReset }) {
-    const source = imageUrl(pending?.preview || saved || original, true);
+function PhotoField({ label, original, saved, pending, onPick, onCrop, onReset, clientLogo = false }) {
+    const source = imageUrl(pending?.preview || saved || original, !clientLogo);
     return (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
-            <img
+            {source ? <img
                 src={source}
                 alt={label}
                 loading="lazy"
                 className={`aspect-video w-full bg-slate-100 ${onCrop ? 'object-cover' : 'object-contain p-3'}`}
                 onError={event => {
-                    if (event.currentTarget.getAttribute('src') !== original) event.currentTarget.src = original;
+                    if (original && event.currentTarget.getAttribute('src') !== original) event.currentTarget.src = original;
                 }}
-            />
+            /> : <div className="grid aspect-video place-items-center bg-slate-100 text-slate-500"><ImagePlus size={24} aria-hidden="true" /></div>}
             <div className="space-y-2 p-3">
                 <p className="text-sm font-semibold">{label}</p>
                 {pending && <p className="truncate text-xs text-slate-600" title={pending.file.name}>{pending.file.name}</p>}
                 <div className="flex flex-wrap gap-x-3 gap-y-2 text-xs font-semibold">
                     <label className="inline-flex cursor-pointer items-center gap-1 rounded text-cmp-navy focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cmp-blue">
                         <ImagePlus size={14} aria-hidden="true" />
-                        Ganti foto
+                        {clientLogo ? (source ? 'Ganti logo' : 'Pilih logo') : 'Ganti foto'}
                         <input
                             className="sr-only"
                             type="file"
@@ -79,9 +80,9 @@ function PhotoField({ label, original, saved, pending, onPick, onCrop, onReset }
                             <Crop size={14} aria-hidden="true" /> Crop / Zoom
                         </button>
                     )}
-                    {(pending || saved) && (
+                    {original && (pending || saved) && (
                         <button type="button" onClick={onReset} className="inline-flex items-center gap-1 text-slate-600 hover:text-cmp-navy">
-                            <RotateCcw size={13} aria-hidden="true" /> Foto asli
+                            <RotateCcw size={13} aria-hidden="true" /> {clientLogo ? 'Logo asli' : 'Foto asli'}
                         </button>
                     )}
                 </div>
@@ -101,6 +102,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
     const [appearance, setAppearance] = useState(null);
     const [text, setText] = useState(defaultWebsiteText);
     const [photos, setPhotos] = useState({});
+    const [clients, setClients] = useState(() => getClientSettings({}));
     const [pending, setPending] = useState({});
     const [crop, setCrop] = useState(null);
     const [error, setError] = useState('');
@@ -119,6 +121,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
             setBaseText(base);
             setText({ ...base, ...savedAppearance.text });
             setPhotos(savedAppearance.photos);
+            setClients(getClientSettings(savedAppearance));
             setAppearance(savedAppearance);
         }).catch(failure => {
             if (!controller.signal.aborted) setError(failure.message);
@@ -185,6 +188,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
             original={original}
             saved={photos[slot]}
             pending={pending[slot]}
+            clientLogo={slot.startsWith('client_')}
             onPick={file => choosePhoto(photo, file)}
             onCrop={photo.cropFrames ? source => openCrop(photo, source) : undefined}
             onReset={() => resetPhoto(slot)}
@@ -209,6 +213,14 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                 return;
             }
         }
+        for (const { id, name } of clients.items) {
+            const slot = `client_${id}`;
+            if (!name.trim() || (!pending[slot] && !photos[slot] && id.startsWith('logo-'))) {
+                setTab('clients');
+                setError('Isi nama dan pilih gambar untuk setiap logo klien.');
+                return;
+            }
+        }
 
         setSaving(true);
         setError('');
@@ -221,7 +233,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                 releasePreview(slot);
                 setPending(current => withoutSlot(current, slot));
             }
-            await saveAppearance({ text: textChanges, photos: nextPhotos, revision: appearance.revision });
+            await saveAppearance({ text: textChanges, photos: nextPhotos, clients, revision: appearance.revision });
             onSaved('Pengaturan website berhasil diperbarui!');
             onClose();
         } catch (failure) {
@@ -254,6 +266,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                 className="flex h-[min(46rem,90dvh)] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white text-slate-800 shadow-2xl"
                 role="dialog"
                 aria-modal="true"
+                data-busy={saving}
                 aria-labelledby="website-settings-title"
                 onClick={event => event.stopPropagation()}
             >
@@ -305,7 +318,7 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                         </div>
                         <div key={tab} className="cmp-admin-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
                             <fieldset disabled={saving} className="cmp-admin-content min-w-0 space-y-5 divide-y divide-slate-200">
-                                {activeSection.groups.map(({ title, fields, photos: groupPhotos }, index) => (
+                                {tab !== 'clients' && activeSection.groups.map(({ title, fields, photos: groupPhotos }, index) => (
                                     <section key={title ?? activeSection.id} className={index ? 'pt-4' : undefined}>
                                         {title && <h4 className="mb-3 font-bold text-slate-900">{title}</h4>}
                                         <div className={`grid gap-4 ${groupPhotos ? 'md:grid-cols-[minmax(0,1fr)_14rem]' : ''}`}>
@@ -328,6 +341,16 @@ export default function WebsiteSettingsModal({ onClose, onSaved }) {
                                         </div>
                                     </section>
                                 ))}
+                                {tab === 'clients' && <ClientLogoSettings
+                                    value={clients}
+                                    onChange={setClients}
+                                    text={text}
+                                    onTextChange={(name, value) => setText(current => ({ ...current, [name]: value }))}
+                                    onRemove={id => resetPhoto(`client_${id}`)}
+                                    photos={photos}
+                                    pending={pending}
+                                    photoField={photoField}
+                                />}
                                 {tab === 'portfolio' && <p className="pt-4 text-sm text-slate-600">Edit judul, klien, lingkup pekerjaan, dan foto tiap proyek dari daftar Portofolio Proyek.</p>}
                             </fieldset>
                         </div>

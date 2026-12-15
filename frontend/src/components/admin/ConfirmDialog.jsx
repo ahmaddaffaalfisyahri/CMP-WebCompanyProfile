@@ -1,8 +1,9 @@
+import { useId } from 'react';
 import useMotionDismiss from '../../hooks/useMotionDismiss';
-import React from 'react';
 import { AlertCircle } from 'lucide-react';
 
 export default function ConfirmDialog({ message, onConfirm, onCancel }) {
+    const headingId = useId();
     const [overlayRef, dismiss] = useMotionDismiss(onCancel);
     return (
         <div
@@ -12,12 +13,15 @@ export default function ConfirmDialog({ message, onConfirm, onCancel }) {
         >
             <div
                 className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl text-slate-800"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={headingId}
                 onClick={e => e.stopPropagation()}
             >
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 mb-4">
                     <AlertCircle size={24} />
                 </div>
-                <h3 className="text-base font-bold text-slate-900">Konfirmasi Hapus</h3>
+                <h3 id={headingId} className="text-base font-bold text-slate-900">Konfirmasi Hapus</h3>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">{message}</p>
                 <div className="mt-6 flex gap-3">
                     <button

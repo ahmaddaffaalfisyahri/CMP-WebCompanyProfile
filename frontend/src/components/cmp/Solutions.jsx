@@ -140,7 +140,7 @@ export default function Solutions({ text, photos }) {
               data-photo-layer={index === activeStep ? 'active' : index === previousPhoto ? 'previous' : undefined}
             >
               <div className="service-photo">
-                <WebsitePhoto slot={`service_${id}`} photos={photos} alt={title} loading="lazy" decoding="async" />
+                <WebsitePhoto slot={`service_${id}`} photos={photos} alt="" loading="lazy" decoding="async" />
               </div>
               <div className="service-panel-copy">
                 <h3>{title}</h3>

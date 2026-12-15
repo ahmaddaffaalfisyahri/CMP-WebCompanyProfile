@@ -1,9 +1,10 @@
+import { useId, useState } from 'react';
 import useMotionDismiss from '../../hooks/useMotionDismiss';
-import React, { useState } from 'react';
 import { Settings, X, AlertCircle, User, Lock, Eye, EyeOff, Loader2, Save } from 'lucide-react';
 import { API, getAuthHeaders } from '../../utils/api';
 
 export default function ProfileConfigModal({ currentUser, onClose, onUpdated }) {
+    const headingId = useId();
     const [overlayRef, dismiss] = useMotionDismiss(onClose);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newUsername, setNewUsername]         = useState(currentUser?.username || 'cmp');
@@ -69,6 +70,9 @@ export default function ProfileConfigModal({ currentUser, onClose, onUpdated }) 
         >
             <div
                 className="relative w-full max-w-md rounded-3xl bg-white shadow-2xl p-6 sm:p-8 text-slate-800"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={headingId}
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header */}
@@ -78,11 +82,12 @@ export default function ProfileConfigModal({ currentUser, onClose, onUpdated }) 
                             <Settings size={20} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-slate-900">Konfigurasi Profil</h3>
+                            <h3 id={headingId} className="text-lg font-bold text-slate-900">Konfigurasi Profil</h3>
                             <p className="text-xs text-slate-500">Kelola username dan password admin</p>
                         </div>
                     </div>
                     <button
+                        aria-label="Tutup dialog"
                         onClick={dismiss}
                         className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition cursor-pointer"
                     >

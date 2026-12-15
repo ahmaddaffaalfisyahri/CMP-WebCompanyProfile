@@ -3,14 +3,15 @@ import { Menu, X } from 'lucide-react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import Sections from './Sections';
 import { animatePageScroll, jumpToScrollPosition } from '../../utils/scroll.js';
-import { defaultWebsiteText } from '../../utils/websiteContent.js';
-import { readAppearance, readLegacyContact } from '../../utils/websiteSettings.js';
+import { defaultWebsiteText, getClientSettings } from '../../utils/websiteContent.js';
+import { publicApiEnabled, readAppearance, readLegacyContact } from '../../utils/websiteSettings.js';
 import WebsitePhoto from './WebsitePhoto.jsx';
 import './prototype.css';
 import './refinements.css';
 import './motion.css';
 import './hero.css';
 const links = [['home', 'navHome'], ['about', 'navAbout'], ['solutions', 'navServices'], ['projects', 'navProjects']];
+const emptyPhotos = {};
 const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
 
 function viewportCenter(header) {
@@ -45,10 +46,13 @@ export default function CMPPublicSite() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const homeHref = location.pathname + location.search;
-  const [appearance, setAppearance] = useState({ text: {}, photos: {} });
+  const [appearance, setAppearance] = useState(null);
   const [legacyContact, setLegacyContact] = useState({});
-  const text = { ...defaultWebsiteText, ...legacyContact, ...appearance.text };
-  const { photos } = appearance;
+  const text = { ...defaultWebsiteText, ...legacyContact, ...appearance?.text };
+  const photos = appearance?.photos ?? emptyPhotos;
+  const clients = appearance || !publicApiEnabled ? getClientSettings(appearance ?? {}) : null;
+  const showClients = Boolean(clients?.enabled && clients.items.length > 0);
+  const showStatistics = clients?.linkStatistics === false || showClients;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -178,7 +182,7 @@ export default function CMPPublicSite() {
 
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       root.querySelectorAll('main .section:not(#solutions)').forEach(section => {
-        section.querySelectorAll('.eyebrow, h2, .lead, .about-img, .cmp-glance-list > li, .direction, .vision, .mission, .project, .contact-row, .form > :not(.small)').forEach(registerReveal);
+        section.querySelectorAll('.eyebrow, h2, .lead, .about-img, .direction, .vision, .mission, .project, .contact-row, .form > :not(.small)').forEach(registerReveal);
       });
       reveal.observe(root.querySelector('.hero'));
       if (grid) gridChanges.observe(grid, { childList: true });
@@ -192,7 +196,7 @@ export default function CMPPublicSite() {
   }, []);
   return <div className="cmp-site" ref={site}><a className="skip" href="#main">Skip to content</a><header className="header" ref={header} onClick={handleSectionNavigation}>
     <div className="wrap nav">
-      <a href={homeHref} data-home-link="" aria-label="CMP home"><WebsitePhoto className="logo" slot="logo" photos={photos} alt={text.logoAlt} /></a>
+      <a href={homeHref} data-home-link="" aria-label={`${text.logoAlt} — ${text.navHome}`}><WebsitePhoto className="logo" slot="logo" photos={photos} alt="" /></a>
       <button ref={menu} className="menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
         <Menu className="menu-bars" aria-hidden="true" />
         <X className="menu-close" aria-hidden="true" />
@@ -217,21 +221,21 @@ export default function CMPPublicSite() {
       </nav>
     </div>
   </header>
-    <Sections onSectionNavigation={handleSectionNavigation} text={text} photos={photos} />
+    <Sections onSectionNavigation={handleSectionNavigation} text={text} photos={photos} clients={showClients ? clients : null} showStatistics={showStatistics} />
     <footer className="footer">
       <div className="wrap">
         <div className="footgrid">
           <div>
-            <WebsitePhoto className="logo" slot="logo" photos={photos} alt={text.logoAlt} />
+            <WebsitePhoto className="logo" slot="logo" photos={photos} alt="" />
             <p className="footer-description">{text.footerName}<br />{text.footerDescription}</p>
           </div>
           <div>
             <h3>{text.footerExplore}</h3>
-            <nav><a href="#about">{text.navAbout}</a><a href="#direction">{text.footerDirection}</a><a href="#solutions">{text.footerServices}</a><a href="#projects">{text.footerProjects}</a></nav>
+            <nav aria-label={text.footerExplore}><a href="#about">{text.navAbout}</a><a href="#direction">{text.footerDirection}</a><a href="#solutions">{text.footerServices}</a><a href="#projects">{text.footerProjects}</a>{showClients && <a href="#clients">{text.clientsTitle}</a>}</nav>
           </div>
           <div>
             <h3>{text.footerContact}</h3>
-            <nav><a href="#contact">{text.navContact}</a><a href="#contact">{text.footerCallToAction}</a></nav>
+            <nav aria-label={text.footerContact}><a className="footer-contact-link" href="#contact"><span>{text.navContact}</span><span>{text.footerCallToAction}</span></a></nav>
           </div>
         </div>
         <div className="footbase"><span>© {new Date().getFullYear()} {text.footerName}</span><span>{text.footerSlogan}</span></div>

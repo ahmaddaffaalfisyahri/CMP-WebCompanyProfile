@@ -194,10 +194,8 @@ export default function ImageCropModal({
                 className="relative w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-3xl bg-white shadow-2xl border border-slate-100 p-4 sm:p-8 text-slate-800 my-auto"
                 role="dialog"
                 aria-modal="true"
+                data-busy={applying}
                 aria-labelledby={headingId}
-                onKeyDown={event => {
-                    if (event.key === 'Escape' && !applying) dismiss();
-                }}
                 onClick={e => e.stopPropagation()}
             >
                 
@@ -231,7 +229,6 @@ export default function ImageCropModal({
                         <input
                             type="range"
                             aria-label="Zoom foto"
-                            autoFocus
                             disabled={applying}
                             min="1"
                             max="3"
@@ -253,6 +250,22 @@ export default function ImageCropModal({
                         </button>
                     </div>
                 </div>
+
+                <fieldset className="mb-4 grid gap-3 sm:grid-cols-2">
+                    <legend className="mb-2 text-xs font-semibold text-slate-700">Posisi foto</legend>
+                    {[['x', 'Horizontal', cover.width], ['y', 'Vertikal', cover.height]].map(([axis, label, dimension]) => {
+                        const limit = (dimension - 1) / 2;
+                        return (
+                            <label key={axis} className="grid gap-1 text-xs font-medium text-slate-700">
+                                {label}
+                                <input type="range" min={-limit} max={limit} step="any" value={pan[axis]}
+                                    disabled={applying || !imageRatio || limit === 0}
+                                    onChange={event => setPan({ ...pan, [axis]: Number(event.target.value) })}
+                                    className="min-h-6 w-full accent-cmp-blue" />
+                            </label>
+                        );
+                    })}
+                </fieldset>
 
                 {pagePhoto ? (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-5">

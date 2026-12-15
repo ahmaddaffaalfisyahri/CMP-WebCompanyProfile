@@ -1,13 +1,12 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, ExternalLink, LoaderCircle, X, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, ExternalLink, LoaderCircle, X, Mail, MapPin, Phone } from 'lucide-react';
 import { API, imageUrl } from '../../utils/api';
-import { getBundledProjects, publicApiEnabled } from '../../utils/websiteSettings.js';
+import { publicApiEnabled } from '../../utils/websiteSettings.js';
 import { animatePageScroll, prefersReducedMotion } from '../../utils/scroll.js';
 
 // Enable only after the target API and its data have been verified as CMP-owned.
-const validImage = value => typeof value === 'string' && /^\/(?:cmp|uploads)\/[a-zA-Z0-9_.-]+$/.test(value);
 const projectsPerPage = 8;
 
 function useProjectSlides(images, paused = false) {
@@ -43,7 +42,7 @@ function useProjectSlides(images, paused = false) {
   return { ...current, setPhoto, step };
 }
 
-function ProjectSlides({ images, title, active, previous, lazy = false }) {
+function ProjectSlides({ images, title, active, previous, lazy = false, decorative = false }) {
   return images.map((src, index) => (
     <span
       key={`${src}-${index}`}
@@ -52,7 +51,7 @@ function ProjectSlides({ images, title, active, previous, lazy = false }) {
       aria-hidden={index !== active}
     >
       {(index === active || index === previous) && (
-        <img src={imageUrl(src)} alt={index === active ? `${title} — photo ${index + 1}` : ''} loading={lazy && index === 0 && previous === -1 ? 'lazy' : undefined} />
+        <img src={imageUrl(src)} alt={!decorative && index === active ? `${title} — photo ${index + 1}` : ''} loading={lazy && index === 0 && previous === -1 ? 'lazy' : undefined} />
       )}
     </span>
   ));
@@ -72,7 +71,7 @@ function ProjectCard({ project, onOpen }) {
     >
       <div className="project-photo">
         {project.images.length ? (
-          <ProjectSlides images={project.images} title={project.title} active={active} previous={previous} lazy />
+          <ProjectSlides images={project.images} title={project.title} active={active} previous={previous} lazy decorative />
         ) : <span className="photo-placeholder">Project documentation coming soon</span>}
         <span className="tag">{project.category}</span>
       </div>
@@ -99,16 +98,20 @@ function Gallery({ project, previous, next, onSelect, onClose, scopeLabel }) {
   const count = project.images.length;
   const { active: activePhoto, previous: previousPhoto, setPhoto, step } = useProjectSlides(project.images);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     const trigger = document.activeElement;
+    const scrollPosition = { top: window.scrollY, left: window.scrollX, behavior: 'instant' };
     const previousOverflow = document.body.style.overflow;
-    element.showModal();
     document.body.style.overflow = 'hidden';
+    element.showModal();
+    // Native dialog focus can scroll the background while opening.
+    window.scrollTo(scrollPosition);
     return () => {
       element.close();
       document.body.style.overflow = previousOverflow;
-      trigger?.focus();
+      trigger?.focus({ preventScroll: true });
+      window.scrollTo(scrollPosition);
     };
   }, [dialog]);
 
@@ -135,7 +138,13 @@ function Gallery({ project, previous, next, onSelect, onClose, scopeLabel }) {
         step(event.key === 'ArrowLeft' ? -1 : 1);
       }}
     >
-          <button type="button" className="close" aria-label="Close gallery" onClick={dismiss}><X size={20} aria-hidden="true" /></button>
+      <header className="gallery-header">
+        <img src="/cmp/project-details-logo.png" alt="CMP" />
+        <span>Project Details</span>
+        <button type="button" className="close" aria-label="Close gallery" onClick={dismiss}>
+          <X size={20} aria-hidden="true" />
+        </button>
+      </header>
       <div className="gallery-media">
         <div className="gallery-stage">
           {count > 0 ? (
@@ -144,8 +153,8 @@ function Gallery({ project, previous, next, onSelect, onClose, scopeLabel }) {
               <p className="counter">{activePhoto + 1} / {count}</p>
               {count > 1 && (
                 <>
-                  <button type="button" className="gallery-control prev" aria-label="Previous photo" onClick={() => step(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
-                  <button type="button" className="gallery-control next" aria-label="Next photo" onClick={() => step(1)}><ChevronRight size={20} aria-hidden="true" /></button>
+                  <button type="button" className="gallery-control prev" aria-label="Previous photo" onClick={() => step(-1)}><ArrowLeft size={22} aria-hidden="true" /></button>
+                  <button type="button" className="gallery-control next" aria-label="Next photo" onClick={() => step(1)}><ArrowRight size={22} aria-hidden="true" /></button>
                 </>
               )}
             </>
@@ -162,22 +171,22 @@ function Gallery({ project, previous, next, onSelect, onClose, scopeLabel }) {
         )}
       </div>
       <div className="dialog-body">
-        <div className="gallery-meta">
-          <span>{project.category}</span>
-          {project.client && <p>{project.client}</p>}
-        </div>
+        <span className="gallery-category">{project.category}</span>
         <h3 id="gallery-title">{project.title}</h3>
-        <p>{project.description}</p>
+        {project.client && <p className="gallery-client">{project.client}</p>}
+        <p className="gallery-description">{project.description}</p>
         {project.scope?.length > 0 && (
           <>
-            <h4>{scopeLabel}</h4>
-            <ul>{project.scope.map(item => <li key={item}>{item}</li>)}</ul>
+            <div className="gallery-scope">
+              <h4>{scopeLabel}</h4>
+              <ul>{project.scope.map(item => <li key={item}>{item}</li>)}</ul>
+            </div>
           </>
         )}
         {(previous || next) && (
           <nav className="gallery-project-nav" aria-label="Browse projects">
-            <button type="button" aria-label="Previous project" title="Previous project" disabled={!previous} onClick={() => selectProject(previous)}><ArrowLeft size={17} aria-hidden="true" /></button>
-            <button type="button" aria-label="Next project" title="Next project" disabled={!next} onClick={() => selectProject(next)}><ArrowRight size={17} aria-hidden="true" /></button>
+            <button type="button" aria-label="Previous project" title="Previous project" disabled={!previous} onClick={() => selectProject(previous)}><ArrowLeft size={20} aria-hidden="true" /> Previous Project</button>
+            <button type="button" aria-label="Next project" title="Next project" disabled={!next} onClick={() => selectProject(next)}>Next Project <ArrowRight size={20} aria-hidden="true" /></button>
           </nav>
         )}
       </div>
@@ -185,8 +194,7 @@ function Gallery({ project, previous, next, onSelect, onClose, scopeLabel }) {
   );
 }
 
-export function Portfolio({ photos, text }) {
-  const [apiProjects, setApiProjects] = useState(null);
+export function Portfolio({ projects, text }) {
   const [category, setCategory] = useState('All');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
@@ -197,17 +205,6 @@ export function Portfolio({ photos, text }) {
   const cancelPageScroll = useRef(null);
 
   useEffect(() => () => cancelPageScroll.current?.(), []);
-  useEffect(() => {
-    if (!publicApiEnabled) return;
-    const controller = new AbortController();
-    fetch(`${API}/projects`, { signal: controller.signal }).then(res => { if (!res.ok) throw new Error('Project service unavailable'); return res.json(); }).then(data => {
-      if (!Array.isArray(data) || !data.every(p => p.id != null && typeof p.title === 'string' && typeof p.category === 'string' && Array.isArray(p.images))) throw new Error('Invalid projects');
-      setApiProjects(data.map(p => ({ ...p, images: p.images.filter(validImage) })));
-    }).catch(() => { /* Retain the documented CMP portfolio when the API is unavailable. */ });
-    return () => controller.abort();
-  }, []);
-  const fallbackProjects = useMemo(() => getBundledProjects(photos), [photos]);
-  const projects = apiProjects ?? fallbackProjects;
   const categories = ['All', ...new Set(projects.map(p => p.category))];
   const filtered = projects.filter(p => category === 'All' || p.category === category);
   const selectedIndex = selected ? filtered.findIndex(project => project.id === selected.id) : -1;
@@ -257,7 +254,7 @@ export function Portfolio({ photos, text }) {
     <div className="project-results" ref={results}>
       <div className="projects" ref={projectGrid} tabIndex={-1}>{filtered.slice(pageStart, pageStart + projectsPerPage).map(project => <ProjectCard key={project.id} project={project} onOpen={setSelected} />)}</div>
       {!filtered.length && <p className="project-empty" role="status">No projects are available in this category yet.</p>}
-      {pages > 1 && <nav className="pagination" aria-label="Project pages">{Array.from({ length: pages }, (_, i) => <button key={i} className={`filter ${currentPage === i + 1 ? 'active' : ''}`} aria-current={currentPage === i + 1 ? 'page' : undefined} onClick={() => goToPage(i + 1)}>{i + 1}</button>)}</nav>}
+      {pages > 1 && <nav className="pagination" aria-label="Project pages">{Array.from({ length: pages }, (_, i) => <button key={i} type="button" aria-label={`Page ${i + 1}`} className={`filter ${currentPage === i + 1 ? 'active' : ''}`} aria-current={currentPage === i + 1 ? 'page' : undefined} onClick={() => goToPage(i + 1)}>{i + 1}</button>)}</nav>}
     </div>
     {selected && <Gallery scopeLabel={text.projectScopeLabel} project={selected} previous={filtered[selectedIndex - 1]} next={selectedIndex < 0 ? undefined : filtered[selectedIndex + 1]} onSelect={setSelected} onClose={() => setSelected(null)} />}
   </div></section>;
@@ -304,13 +301,13 @@ export function Contact({ contact }) {
         </a>
       </div>
     </div>
-    <div className="contact-row"><Phone /><div><strong>{contact.phoneLabel}</strong><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></div></div>
-    <div className="contact-row"><Mail /><div><strong>{contact.emailLabel}</strong><a href={`mailto:${contact.email}`}>{contact.email}</a></div></div>
+    <div className="contact-row"><Phone aria-hidden="true" /><div><strong>{contact.phoneLabel}</strong><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></div></div>
+    <div className="contact-row"><Mail aria-hidden="true" /><div><strong>{contact.emailLabel}</strong><a href={`mailto:${contact.email}`}>{contact.email}</a></div></div>
   </div></div><form className="form" onSubmit={submit}><h3>{contact.contactFormTitle}</h3><label htmlFor="name">{contact.contactNameLabel}</label><input id="name" name="name" autoComplete="name" placeholder="Full name" required maxLength={120} /><label htmlFor="email">{contact.contactEmailLabel}</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={254} /><label htmlFor="message">{contact.contactMessageLabel}</label><textarea id="message" name="message" placeholder="Tell us about your project" required maxLength={5000} /><button className="btn" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="contact-spinner" size={16} aria-hidden="true" />Sending…</> : status === 'success' ? 'Send Another Message' : contact.contactSubmitLabel}</button>
     <div role="status" aria-atomic="true">
       {status === 'success' ? (
         <div className="contact-confirmation" lang="id">
-          <CircleCheck size={17} aria-hidden="true" />
+          <CircleCheck size={20} aria-hidden="true" />
           <span>Terima kasih, pesan Anda diterima.</span>
         </div>
       ) : (

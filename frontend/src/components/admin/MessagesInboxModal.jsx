@@ -1,6 +1,6 @@
 import useMotionDismiss from '../../hooks/useMotionDismiss';
 import { useState, useEffect } from 'react';
-import { Mail, X, Inbox, Archive, Check, RotateCcw, Bell } from 'lucide-react';
+import { Mail, X, Inbox, Check, RotateCcw, Bell } from 'lucide-react';
 import { API, getAuthHeaders } from '../../utils/api';
 
 const deliveryStatus = { pending: 'Email dalam antrean', sent: 'Email diterima server kantor', failed: 'Pengiriman email gagal' };
@@ -85,20 +85,18 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange, arriv
     }
 
     async function updateMessage(message, status, confirmedEmailSent = false) {
-        const archive = status === 'archived';
-        if (archive && !confirm('Pindahkan pesan ini ke Riwayat?')) return;
         setUpdating(true);
         setActionError('');
         setActionNotice('');
         try {
-            const response = await fetch(`${API}/messages/${encodeURIComponent(message.id)}/${archive ? 'archive' : 'status'}`, {
+            const response = await fetch(`${API}/messages/${encodeURIComponent(message.id)}/status`, {
                 method: 'PUT',
                 headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-                body: archive ? undefined : JSON.stringify({ status, confirmedEmailSent }),
+                body: JSON.stringify({ status, confirmedEmailSent }),
             });
             const result = await response.json();
             if (!response.ok || !result.ok || result.data?.id !== message.id ||
-                (!archive && result.data.status !== status) || Boolean(result.data.archived_at) !== (status !== 'unread')) {
+                result.data.status !== status || Boolean(result.data.archived_at) !== (status !== 'unread')) {
                 throw new Error('Perubahan pesan tidak dikonfirmasi');
             }
             updateCachedMessage(result.data);
@@ -108,7 +106,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange, arriv
             setActionNotice(status === 'resolved' ? 'Pesan ditandai selesai.' : status === 'unread'
                 ? 'Pesan dikembalikan ke Kotak Masuk.' : 'Pesan dipindahkan ke Riwayat.');
         } catch {
-            setActionError(archive ? 'Pesan gagal dipindahkan ke riwayat.' : 'Status pesan gagal diubah.');
+            setActionError('Status pesan gagal diubah.');
         } finally {
             setUpdating(false);
         }
@@ -233,7 +231,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange, arriv
                     <div className="cmp-admin-content py-16 text-center">
                         <Inbox size={40} className="mx-auto text-slate-300 mb-2" />
                         <p className="text-sm font-semibold text-slate-600">{isHistory ? 'Belum ada pesan di riwayat' : 'Belum ada pesan masuk'}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">{isHistory ? 'Pesan yang sudah dihubungi, selesai, atau diarsipkan akan tampil di sini' : 'Pesan dari formulir kontak website akan tampil di sini'}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">{isHistory ? 'Pesan yang sudah dihubungi atau selesai akan tampil di sini' : 'Pesan dari formulir kontak website akan tampil di sini'}</p>
                     </div>
                 )}
                 {messages?.length > 0 && (
@@ -313,10 +311,7 @@ export default function MessagesInboxModal({ onClose, onUnreadCountChange, arriv
                                         {(!isHistory || status === 'contacted') && <button type="button" disabled={updating || pendingReply} onClick={() => openReply(msg)} className="inline-flex items-center gap-1.5 rounded-lg bg-cmp-navy px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
                                             <Mail size={14} aria-hidden="true" /> {pendingReply ? 'Balasan dalam antrean' : 'Balas Email'}
                                         </button>}
-                                        {!isHistory && <>
-                                            <button type="button" disabled={updating} onClick={() => updateMessage(msg, 'contacted')} className={secondaryAction}><Check size={14} aria-hidden="true" /> Tandai Sudah Dihubungi</button>
-                                            <button type="button" disabled={updating} onClick={() => updateMessage(msg, 'archived')} className={secondaryAction}><Archive size={14} aria-hidden="true" /> Arsipkan</button>
-                                        </>}
+                                        {!isHistory && <button type="button" disabled={updating} onClick={() => updateMessage(msg, 'contacted')} className={secondaryAction}><Check size={14} aria-hidden="true" /> Tandai Sudah Dihubungi</button>}
                                         {isHistory && status === 'contacted' && <button type="button" disabled={updating} onClick={() => updateMessage(msg, 'resolved')} className={secondaryAction}><Check size={14} aria-hidden="true" /> Tandai Selesai</button>}
                                         {isHistory && <button type="button" disabled={updating} onClick={() => updateMessage(msg, 'unread')} className={secondaryAction}><RotateCcw size={14} aria-hidden="true" /> Buka Kembali</button>}
                                     </div>}

@@ -11,6 +11,17 @@
   animation: cmp-nav-in var(--motion-reveal) var(--motion-ease) both;
   transition: background-color var(--motion-card), box-shadow var(--motion-card), border-color var(--motion-card);
 }
+/* Match the Hero navy and keep the existing transition to the light sticky navbar. */
+.cmp-site .header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(3 28 70 / 68%) 65%, transparent);
+  transition: opacity var(--motion-card);
+}
+.cmp-site .header.is-scrolled::before { opacity: 0; }
 .cmp-site .header.is-scrolled {
   background: var(--white);
   border-bottom-color: var(--border);
@@ -86,7 +97,6 @@
   translate: none;
 }
 .cmp-site [data-reveal]:focus-within { transition-delay: 0ms; }
-.cmp-site .cmp-glance-list > li { --motion-reveal: 720ms; }
 .cmp-site #direction .direction[data-reveal] { --motion-reveal: 1300ms; }
 .cmp-site #direction :is(.vision, .mission)[data-reveal] {
   --motion-reveal: 1100ms;
@@ -156,11 +166,6 @@
 .cmp-site .project-gallery[open]::backdrop { animation: cmp-fade var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[data-closing="true"] { animation: cmp-dialog-out var(--motion-dialog) var(--motion-ease) both; }
 .cmp-site .project-gallery[data-closing="true"]::backdrop { animation: cmp-fade var(--motion-dialog) var(--motion-ease) reverse both; }
-.cmp-site .project-gallery {
-  height: min(82dvh, 720px);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .cmp-site [data-reveal] { opacity: 1; translate: none; }
@@ -185,5 +190,9 @@
 .cmp-site .project-slide img { width: 100%; height: 100%; }
 .cmp-site .project-photo .tag { z-index: 2; }
 .cmp-site .gallery-stage .project-slide { background: #08082d; }
-.cmp-site .gallery-stage .project-slide img { object-fit: contain; }
+.cmp-site .gallery-stage .project-slide img { object-fit: cover; object-position: center; }
 .cmp-site .gallery-stage .counter, .cmp-site .gallery-stage .gallery-control { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-site .header::before { transition: none; }
+}

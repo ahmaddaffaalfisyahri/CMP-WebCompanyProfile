@@ -1,5 +1,36 @@
 import cmpLogo from '../assets/CMP_Logo_Transparant.png';
 
+const defaultClients = [
+  { id: 'adaro', name: 'Adaro Indonesia' },
+  { id: 'amman', name: 'Amman Mineral Internasional' },
+  { id: 'akr', name: 'AKR Corporindo' },
+  { id: 'xlsmart', name: 'XLSMART' },
+  { id: 'apical', name: 'Apical · PT Sari Dumai Oleo' },
+  { id: 'gree', name: 'Gree Energy' },
+];
+
+export const clientPlacements = {
+  afterAbout: 'Setelah About Us',
+  afterServices: 'Setelah Services',
+  afterPortfolio: 'Setelah Portfolio',
+};
+export const maxClientLogos = 24;
+
+export function originalClientLogo(id) {
+  return defaultClients.some(client => client.id === id) ? `/cmp/clients/${id}.png` : undefined;
+}
+
+export function getClientSettings(appearance) {
+  return appearance.clients ?? {
+    enabled: true,
+    placement: 'afterPortfolio',
+    items: defaultClients.map(client => ({
+      ...client,
+      name: appearance.text?.[`client_${client.id}_name`] ?? client.name,
+    })),
+  };
+}
+
 export const missions = [
   ['Integrated Solutions', 'Provide efficient electromechanical solutions through modern technology and best engineering design practices.'],
   ['Professional Services', 'Deliver quality M&E engineering, project management, services and maintenance.'],
@@ -67,6 +98,10 @@ export const websiteSections = [
     field('portfolioTitle', 'Judul portofolio', 'Proven Solutions.\nReal Projects.', { rows: 2 }),
     field('portfolioDescription', 'Pengantar portofolio', 'Explore selected mechanical, electrical, automation and network projects.', { rows: 3 }),
     field('projectScopeLabel', 'Judul lingkup pekerjaan', 'Scope of work'),
+  ] }] },
+  { id: 'clients', label: 'Our Clients', groups: [{ fields: [
+    field('clientsTitle', 'Judul bagian', 'Our Clients'),
+    field('clientsDescription', 'Deskripsi singkat', 'We support clients across industries with mechanical, electrical, and automation solutions.', { maxLength: 160, rows: 2 }),
   ] }] },
   { id: 'contact', label: 'Kontak', groups: [{ fields: [
     field('contactEyebrow', 'Label bagian', 'Contact us'),

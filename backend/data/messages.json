@@ -1,1 +1,56 @@
-[]
+[
+  {
+    "id": "msg_bce69113-3ac5-4286-88a5-e25bc216f1d2",
+    "name": "Ahmad Daffa",
+    "email": "alfisyahridaffa8@gmail.com",
+    "phone": "-",
+    "subject": "Pertanyaan Umum",
+    "message": "test",
+    "status": "resolved",
+    "created_at": "2026-12-10T06:35:02.551Z",
+    "archived_at": "2026-12-10T06:59:38.604Z"
+  },
+  {
+    "id": "msg_91096742-5a97-4c24-b412-13dac1ff720e",
+    "name": "Ahmad Daffa",
+    "email": "alfisyahridaffa8@gmail.com",
+    "phone": "-",
+    "subject": "Pertanyaan Umum",
+    "message": "test",
+    "status": "resolved",
+    "created_at": "2026-12-10T06:44:24.181Z",
+    "archived_at": "2026-12-11T04:18:48.890Z"
+  },
+  {
+    "id": "msg_c5ae7b6d-d669-4de9-accb-6467a9610f92",
+    "name": "Ahmad Daffa",
+    "email": "alfisyahridaffa8@gmail.com",
+    "phone": "-",
+    "subject": "Pertanyaan Umum",
+    "message": "test",
+    "status": "resolved",
+    "created_at": "2026-12-10T06:58:43.742Z",
+    "archived_at": "2026-12-10T06:59:47.274Z"
+  },
+  {
+    "id": "msg_846ddea0-6a26-4702-bb92-73ba4c170cdc",
+    "name": "Ahmad Daffa",
+    "email": "alfisyahridaffa8@gmail.com",
+    "phone": "-",
+    "subject": "Pertanyaan Umum",
+    "message": "test",
+    "status": "resolved",
+    "created_at": "2026-12-11T04:15:17.649Z",
+    "archived_at": "2026-12-11T04:15:32.881Z"
+  },
+  {
+    "id": "msg_0e6faccd-3c05-4489-92e5-408727ca7f96",
+    "name": "Ahmad Daffa",
+    "email": "alfisyahridaffa8@gmail.com",
+    "phone": "-",
+    "subject": "Pertanyaan Umum",
+    "message": "test",
+    "status": "unread",
+    "created_at": "2026-12-14T02:20:02.956Z"
+  }
+]

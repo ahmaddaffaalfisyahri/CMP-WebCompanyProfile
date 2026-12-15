@@ -1,6 +1,6 @@
 .cmp-site .hero {
   --section-blend: clamp(180px, 34dvh, 360px);
-  --hero-bottom-space: clamp(64px, 9dvh, 96px);
+  --hero-bottom-space: clamp(72px, 10dvh, 108px);
   --hero-bottom-mask: linear-gradient(to top,
     transparent,
     rgb(0 0 0 / 8%) calc(var(--section-blend) * .2),

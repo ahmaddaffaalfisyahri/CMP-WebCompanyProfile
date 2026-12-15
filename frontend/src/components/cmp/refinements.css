@@ -1,5 +1,5 @@
 /* Public-only styles preserve the existing CMS presentation. */
-.cmp-site { --cmp-primary: #010066; --cmp-accent: #FE0000; --cmp-cta: #E00000; --cmp-cta-hover: #B80000; --cmp-background: #F5F0E8; --cmp-background-alt: #F8F4EE; --cmp-border: #D8D9E2; --cmp-text-secondary: #4A4F63; --cmp-text-primary: #1B1D2E; --cmp-text-light-on-navy: #C9CBE8; --navy: var(--cmp-primary); --red: var(--cmp-accent); --cta: var(--cmp-cta); --hover: var(--cmp-cta-hover); --white: var(--cmp-background); --gray: var(--cmp-background-alt); --border: var(--cmp-border); --muted: var(--cmp-text-secondary); --ink: var(--cmp-text-primary); --tint: var(--cmp-text-light-on-navy); }
+.cmp-site { --cmp-primary: #010066; --cmp-accent: #FE0000; --cmp-cta: #D70000; --cmp-cta-hover: #B80000; --cmp-background: #F5F0E8; --cmp-background-alt: #F8F4EE; --cmp-border: #D8D9E2; --cmp-text-secondary: #4A4F63; --cmp-text-primary: #1B1D2E; --cmp-text-light-on-navy: #C9CBE8; --navy: var(--cmp-primary); --red: var(--cmp-accent); --cta: var(--cmp-cta); --hover: var(--cmp-cta-hover); --white: var(--cmp-background); --gray: var(--cmp-background-alt); --border: var(--cmp-border); --muted: var(--cmp-text-secondary); --ink: var(--cmp-text-primary); --tint: var(--cmp-text-light-on-navy); }
 .cmp-site :is(.hero-intro, .hero, .section, .footer) {
   --section-texture: url('/cmp/deep-blue-diagonal.png');
   --section-tone: linear-gradient(90deg, rgb(0 29 58 / 66%), rgb(0 39 66 / 40%));
@@ -35,9 +35,9 @@
 .cmp-site h2, .cmp-site h3 { font-weight: 700; }
 .cmp-site :is(h1, h2)[data-pointer-navigation]:focus { outline: none; }
 .cmp-site section { scroll-margin-top: 12px; }
-.cmp-site #about :is(.eyebrow, h2, .cmp-glance-value, .cmp-glance-label),
+.cmp-site #about :is(.eyebrow, h2),
 .cmp-site .section-flow .sectionhead :is(.eyebrow, h2) { color: var(--white); }
-.cmp-site #about :is(.lead, .cmp-glance-list p),
+.cmp-site #about .lead,
 .cmp-site .section-flow .sectionhead .lead,
 .cmp-site .section-flow .project-empty { color: var(--tint); }
 .cmp-site .close, .cmp-site .gallery-control { display: inline-flex; align-items: center; justify-content: center; }
@@ -118,14 +118,11 @@
   .cmp-site .lead { font-size: clamp(17px, 1.04vw, 24px); }
   .cmp-site .sectionhead .lead { max-width: 43ch; }
   .cmp-site .about-img img { height: clamp(390px, 26vw, 680px); }
-  .cmp-site .cmp-glance-value { font-size: clamp(30px, 2vw, 46px); }
 
   .cmp-site .form { padding: clamp(26px, 1.65vw, 40px); }
   .cmp-site .contact-row p,
   .cmp-site .contact-row a,
   .cmp-site .contact-row .maps-link { font-size: var(--wide-body); }
-  .cmp-site .cmp-glance-label,
-  .cmp-site .cmp-glance-list p,
   .cmp-site .contact-row strong,
   .cmp-site .form label,
   .cmp-site .footer p,
@@ -133,4 +130,24 @@
 }
 .cmp-site .editable-lines {
   white-space: pre-line;
+}
+
+/* Readable controls on the existing light and dark surfaces. */
+.cmp-site .form :is(input, textarea) { border-color: #7d8294; }
+.cmp-site .form :is(input, textarea)::placeholder { color: #595d70; opacity: 1; }
+.cmp-site :is(a, button, input, textarea, [role="tabpanel"]):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #031c46;
+}
+.cmp-site .skip:focus { position: fixed; color: var(--navy); }
+.cmp-site :is(.footer nav a, .contact-row a, .menu) {
+  min-height: 24px;
+  min-width: 24px;
+}
+.cmp-site .footer-contact-link { display: grid; gap: 7px; }
+.cmp-site .footer nav a { align-content: center; }
+.cmp-site .contact-row a:not(.maps-link) { display: inline-block; }
+@media (forced-colors: active) {
+  .cmp-site :is(a, button, input, textarea, [role="tabpanel"]):focus-visible { outline-color: Highlight; }
 }
